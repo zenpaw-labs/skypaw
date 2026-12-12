@@ -16,7 +16,7 @@ builds:
       - arm64
     ldflags:
       - -w -s
-      - -X 'github.com/zenpaw-labs/skypaw/cmd.semVersion=v1.1.0'
+      - -X 'github.com/zenpaw-labs/skypaw/cmd.semVersion=v2.0.0'
 
 archives:
   - format: binary
@@ -26,7 +26,7 @@ nfpms:
   - id: skypaw
     package_name: skypaw
     file_name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
-    maintainer: mykhailo <mykkhailo@protonmail.com>
+    maintainer: mykhailo <me@wxrldpaw.dev>
     description: Minimal weather CLI for the terminal
     homepage: https://github.com/zenpaw-labs/skypaw
     license: MIT
