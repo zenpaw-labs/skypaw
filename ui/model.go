@@ -56,6 +56,7 @@ type Model struct {
 	Err            error
 	errStage       int
 	spinner        spinner.Model
+	spinning       bool
 	frame          int
 	elapsed        time.Duration
 	sleep          float64
@@ -87,6 +88,7 @@ func InitialModel(c cfg.UserConfig, version string) Model {
 		CurrentTime: time.Now(),
 		IsLoading:   LoadingLocation,
 		spinner:     s,
+		spinning:    true,
 		tmplSingle:  loadTemplate(c.SingleLineTemplate, cfg.DefaultSingleLineTemplate, c.ColorfulTUI),
 		tmplLeft:    loadBlock(c.TemplateLeft, cfg.DefaultTemplateLeft(), c.ColorfulTUI),
 		tmplRight:   loadBlock(c.TemplateRight, cfg.DefaultTemplateRight(), c.ColorfulTUI),
@@ -145,7 +147,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, next
 		}
 		cmd := m.startUpdate()
-		return m, tea.Batch(cmd, next)
+		return m, tea.Batch(cmd, m.startSpinner(), next)
 
 	case TickMsg:
 		m.CurrentTime = time.Time(msg)
@@ -160,6 +162,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, DoSceneTick(m.Config)
 
 	case spinner.TickMsg:
+		if !m.isUpdating() {
+			m.spinning = false
+			return m, nil
+		}
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd
@@ -188,7 +194,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.refreshing = LoadingWeather
 			}
 			cmd := m.startUpdate()
-			return m, cmd
+			return m, tea.Batch(cmd, m.startSpinner())
 		}
 
 		if pressed(m.Config.Keys.Diagram) {
@@ -258,6 +264,14 @@ const noticeDuration = 4 * time.Second
 
 func (m Model) isUpdating() bool {
 	return m.refreshing != 0 || m.IsLoading != LoadingCompleted && m.IsLoading != LoadingError
+}
+
+func (m *Model) startSpinner() tea.Cmd {
+	if m.spinning || !m.isUpdating() {
+		return nil
+	}
+	m.spinning = true
+	return m.spinner.Tick
 }
 
 func (m *Model) startUpdate() tea.Cmd {
