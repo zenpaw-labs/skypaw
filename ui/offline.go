@@ -46,7 +46,7 @@ func (m Model) cachedForecast() (weather.CurrentWeather, bool) {
 }
 
 func (m Model) currentWeather() weather.CurrentWeather {
-	if m.isOfflineMode {
+	if m.isOfflineMode || m.fromCache {
 		current, _ := m.cachedForecast()
 		return current
 	}

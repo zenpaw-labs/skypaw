@@ -4,8 +4,10 @@ package location_utils
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"os/exec"
+	"time"
 
 	"charm.land/log/v2"
 
@@ -19,7 +21,7 @@ func getLocationCoordinates(config cfg.UserConfig, winLocalDetect bool) (geocodi
 		return geocoding.LocationDetectByNetwork(config)
 	}
 
-	location, err := locationDetectorByPS()
+	location, err := locationDetectorByPS(time.Duration(config.RequestTimeout) * time.Second)
 	if err != nil || (location.Latitude == 0 && location.Longitude == 0) {
 		log.Warn("Detecting location on Windows by optional provider (PS Error)", "provider_id", config.OptionalLocationProvider)
 		return geocoding.LocationDetectByNetwork(config)
@@ -27,7 +29,7 @@ func getLocationCoordinates(config cfg.UserConfig, winLocalDetect bool) (geocodi
 	return location, err
 }
 
-func locationDetectorByPS() (geocoding.LocationInfo, error) {
+func locationDetectorByPS(timeout time.Duration) (geocoding.LocationInfo, error) {
 	var (
 		locationInfo geocoding.LocationInfo
 	)
@@ -42,7 +44,10 @@ func locationDetectorByPS() (geocoding.LocationInfo, error) {
 	$data | ConvertTo-Json
 	`
 
-	cmd := exec.Command("powershell", "-Command", psScript)
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "powershell", "-NoProfile", "-NonInteractive", "-Command", psScript)
+	cmd.WaitDelay = time.Second
 
 	var out bytes.Buffer
 	cmd.Stdout = &out

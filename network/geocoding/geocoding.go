@@ -2,9 +2,8 @@ package geocoding
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
@@ -13,6 +12,8 @@ import (
 	"github.com/zenpaw-labs/skypaw/network"
 	"github.com/zenpaw-labs/skypaw/utils/cfg"
 )
+
+var ErrNotFound = errors.New("city is not found")
 
 //goland:noinspection GoNameStartsWithPackageName
 type GeocodingResponse struct {
@@ -144,20 +145,10 @@ func FillLocationInfoFromCoords(l *LocationInfo) {
 	v.Add("latitude", strconv.FormatFloat(l.Latitude, 'f', -1, 64))
 	v.Add("longitude", strconv.FormatFloat(l.Longitude, 'f', -1, 64))
 	fullUrl := network.ReverseGeocodingApi + "reverse-geocode-client?" + v.Encode()
-	resp, err := http.Get(fullUrl)
-	if err != nil {
-		return
-	}
-	b, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return
-	}
 	locData := BigDataResponse{}
-	err = json.Unmarshal(b, &locData)
-	if err != nil {
+	if err := network.GetJSON(fullUrl, &locData); err != nil {
 		return
 	}
-	defer resp.Body.Close()
 
 	if locData.Locality != "" {
 		l.City = locData.Locality
@@ -186,17 +177,18 @@ func LocationDetectByNetwork(config cfg.UserConfig) (LocationInfo, error) {
 }
 
 func executeDetection(provider LocationProvider) (LocationInfo, error) {
-	resp, err := http.Get(provider.URL())
+	b, err := network.Get(provider.URL())
 	if err != nil {
 		return LocationInfo{}, err
 	}
-	defer resp.Body.Close()
-
-	b, err := io.ReadAll(resp.Body)
+	location, err := provider.Parse(b)
 	if err != nil {
 		return LocationInfo{}, err
 	}
-	return provider.Parse(b)
+	if location.Latitude == 0 && location.Longitude == 0 {
+		return LocationInfo{}, fmt.Errorf("%s did not return a location", provider.URL())
+	}
+	return location, nil
 }
 
 func SearchLocation(name string) (LocationInfo, error) {
@@ -205,29 +197,19 @@ func SearchLocation(name string) (LocationInfo, error) {
 		Docs of Geocoding API: https://open-meteo.com/en/docs/geocoding-api
 	*/
 	var (
-		locatonInfo LocationInfo
-		geoData     GeocodingResponse
+		geoData GeocodingResponse
 	)
 
 	params := url.Values{}
 	params.Add("name", name)
+	params.Add("count", "1")
 	fullUrl := network.GeocodingEndpointApi + "search?" + params.Encode()
 
-	resp, err := http.Get(fullUrl)
-	if err != nil {
-		return locatonInfo, err
+	if err := network.GetJSON(fullUrl, &geoData); err != nil {
+		return LocationInfo{}, err
 	}
-	defer resp.Body.Close()
-
-	response, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return locatonInfo, err
+	if len(geoData.Results) == 0 {
+		return LocationInfo{}, fmt.Errorf("%w: %s", ErrNotFound, name)
 	}
-
-	json.Unmarshal(response, &geoData)
-	if len(geoData.Results) > 0 {
-		locatonInfo = geoData.Results[0]
-	}
-
-	return locatonInfo, nil
+	return geoData.Results[0], nil
 }

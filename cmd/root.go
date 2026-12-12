@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/pprof"
+	"strings"
 	"time"
 
 	"github.com/gen2brain/beeep"
@@ -16,6 +17,7 @@ import (
 	"github.com/zenpaw-labs/skypaw/utils/path_utils"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"charm.land/log/v2"
 	"github.com/spf13/cobra"
 	"github.com/zenpaw-labs/skypaw/ui"
@@ -34,13 +36,21 @@ var (
 	hoursAfter       int
 	hoursBefore      int
 	singlelineoutput bool
+	showVersion      bool
 )
 
 var rootCmd = &cobra.Command{
-	Use:   "skypaw",
-	Short: "skypaw is minimal cli-tool for displaying current weather.",
-	Long:  "skypaw is minimal open-source project, that displays weather from your current location. ",
-	Run: func(cmd *cobra.Command, args []string) {
+	Use:           "skypaw",
+	Short:         "skypaw is minimal cli-tool for displaying current weather.",
+	Long:          "skypaw is minimal open-source project, that displays weather from your current location. ",
+	Args:          cobra.NoArgs,
+	SilenceErrors: true,
+	SilenceUsage:  true,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		if err := checkFlags(cmd); err != nil {
+			return err
+		}
+
 		if profiler {
 			stop := startProfiling()
 			defer stop()
@@ -49,27 +59,28 @@ var rootCmd = &cobra.Command{
 		if install {
 			err := path_utils.AddToPath()
 			if err != nil {
-				fmt.Println(err)
-				return
+				return err
 			}
 			if utils.GetRuntimeOs() == "windows" {
 				fmt.Println("You may need to restart your PC or shell to apply changes.")
 			}
-			return
+			return nil
 		}
 
 		if configLocation {
 			path := utils.GetConfigDir()
 			fmt.Println(path)
-			return
+			return nil
 		}
 
 		if version {
 			fmt.Println(semVersion)
+			if semVersion == "dev" {
+				return nil
+			}
 			updatesAvailable, newVersion, err := utils.IsUpdatesAvailable(semVersion)
 			if err != nil {
-				fmt.Println("An error occurred while checking for updates.", err)
-				return
+				return fmt.Errorf("An error occurred while checking for updates: %w", err)
 			}
 			if updatesAvailable {
 				s := fmt.Sprintf("A new version is available: %s!\nUpdate with your packet manager or download it from GitHub: %s.", newVersion, network.GithubLatestReleasePage)
@@ -77,32 +88,43 @@ var rootCmd = &cobra.Command{
 			} else {
 				fmt.Println("Already up to date.")
 			}
-			return
+			return nil
 		}
 		userCfg := InitConfig(cmd)
+		network.SetTimeout(time.Duration(userCfg.RequestTimeout) * time.Second)
 
 		if debugger || userCfg.AlwaysRunDebugger {
 			closeLogger, err := startLogger()
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "Warning: %v\n", err)
+				log.SetOutput(io.Discard)
+			} else {
+				defer closeLogger()
+				log.Info("Logger initialized successfully")
 			}
-			defer closeLogger()
-			log.Info("Logger initialized successfully")
 		} else {
 			log.SetOutput(io.Discard)
 		}
 
+		if userCfg.SingleLineOutput {
+			line, err := ui.SingleLine(userCfg, semVersion)
+			if err != nil {
+				return err
+			}
+			_, err = lipgloss.Println(line)
+			return err
+		}
+
 		beeep.AppName = "skypaw"
 		p := tea.NewProgram(ui.InitialModel(userCfg, semVersion))
-		if _, err := p.Run(); err != nil {
-			panic(err)
-		}
+		_, err := p.Run()
+		return err
 	},
 }
 
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
-		fmt.Println(err)
+		lipgloss.Fprintln(os.Stderr, "❌ Error:", err)
 		os.Exit(1)
 	}
 }
@@ -110,7 +132,7 @@ func Execute() {
 func InitConfig(cmd *cobra.Command) cfg.UserConfig {
 	userCfg := cfg.LoadConfig()
 	ui.ApplyColors(userCfg.Colors)
-	if len(location) > 0 {
+	if cmd.Flags().Changed("location") {
 		userCfg.UserCity = location
 	}
 
@@ -122,7 +144,11 @@ func InitConfig(cmd *cobra.Command) cfg.UserConfig {
 		userCfg.Units = cfg.ParseUnitSystem(units)
 	}
 
-	if cmd.Flags().Changed("single") || singlelineoutput {
+	if cmd.Flags().Changed("show-version") {
+		userCfg.ShowVersion = showVersion
+	}
+
+	if cmd.Flags().Changed("single") {
 		userCfg.SingleLineOutput = singlelineoutput
 	}
 
@@ -136,6 +162,26 @@ func InitConfig(cmd *cobra.Command) cfg.UserConfig {
 	return userCfg
 }
 
+func checkFlags(cmd *cobra.Command) error {
+	for _, f := range []struct {
+		name      string
+		value     int
+		low, high int
+	}{
+		{"provider", optionalProvider, 1, 3},
+		{"hours-before", hoursBefore, 0, cfg.MaxHoursBefore},
+		{"hours-after", hoursAfter, 0, cfg.MaxHoursAfter},
+	} {
+		if cmd.Flags().Changed(f.name) && (f.value < f.low || f.value > f.high) {
+			return fmt.Errorf("--%s must be between %d and %d", f.name, f.low, f.high)
+		}
+	}
+	if !strings.EqualFold(units, "metric") && !strings.EqualFold(units, "imperial") {
+		return fmt.Errorf("--units must be metric or imperial")
+	}
+	return nil
+}
+
 func init() {
 	cobra.MousetrapHelpText = ""
 	// General, User Settings
@@ -143,6 +189,7 @@ func init() {
 	rootCmd.Flags().IntVarP(&optionalProvider, "provider", "p", -1, "select a location detector provider: enter 1 for ipwho, 2 for ipapi and 3 for ipinfo.")
 	rootCmd.Flags().StringVarP(&units, "units", "u", "metric", "measure units: metric or imperial")
 	rootCmd.Flags().BoolVarP(&singlelineoutput, "single", "s", false, "single line output")
+	rootCmd.Flags().BoolVar(&showVersion, "show-version", false, "shows the version in the corner of the main screen")
 	rootCmd.Flags().IntVar(&hoursBefore, "hours-before", 2, "hours of past data on temperature graph")
 	rootCmd.Flags().IntVar(&hoursAfter, "hours-after", 6, "hours of future data on temperature graph")
 

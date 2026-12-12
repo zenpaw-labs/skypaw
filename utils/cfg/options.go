@@ -77,8 +77,6 @@ type MessagesConfig struct {
 	HintHints         string `json:"hint_hints"`
 	LoadingLocation   string `json:"loading_location"`
 	LoadingWeather    string `json:"loading_weather"`
-	LoadingHourly     string `json:"loading_hourly"`
-	LoadingSunrise    string `json:"loading_sunrise"`
 	Updated           string `json:"updated"`
 	UpdateFailed      string `json:"update_failed"`
 	OfflineForecast   string `json:"offline_forecast"`
@@ -138,9 +136,7 @@ func DefaultMessages() MessagesConfig {
 		HintDiagram:       "diagram",
 		HintHints:         "hints",
 		LoadingLocation:   "📍 Detecting location",
-		LoadingWeather:    "⛅ Fetching weather",
-		LoadingHourly:     "🕐 Loading hourly data",
-		LoadingSunrise:    "🌇 Loading sunrise data",
+		LoadingWeather:    "⛅ Fetching weather and forecast",
 		Updated:           "✓ Updated at",
 		UpdateFailed:      "✗ Update failed, showing saved forecast",
 		OfflineForecast:   "Offline mode • Forecast from",

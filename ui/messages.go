@@ -11,17 +11,9 @@ type GeocodingMsg struct {
 	Data geocoding.LocationInfo
 }
 
-type WeatherMsg struct {
-	Data         weather.WeatherResponse
-	LocationInfo geocoding.LocationInfo
-}
-
-type SunriseAndSunsetMsg struct {
-	weather.SunriseAndSunsetResponse
-}
-
-type HourlyWeatherMsg struct {
-	weather.HourlyWeatherResponse
+type ForecastMsg struct {
+	Data     weather.Forecast
+	Location geocoding.LocationInfo
 }
 
 type ErrMsg struct {

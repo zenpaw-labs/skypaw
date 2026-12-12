@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/zenpaw-labs/skypaw/network/geocoding"
@@ -13,36 +14,24 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-func FetchWeather(location geocoding.LocationInfo, units cfg.UnitSystem) tea.Cmd {
+func FetchForecast(location geocoding.LocationInfo, units cfg.UnitSystem) tea.Cmd {
 	return func() tea.Msg {
-		res, info, err := weather.GetCurrentWeatherByLocationInfo(location, units)
+		f, err := weather.GetForecast(location, units)
 		if err != nil {
 			return ErrMsg{fmt.Errorf("weather error: %w", err)}
 		}
-		return WeatherMsg{Data: res, LocationInfo: info}
+		return ForecastMsg{Data: f, Location: location}
 	}
 }
 
-func FetchSunriseAndSunset(l geocoding.LocationInfo) tea.Cmd {
-	return func() tea.Msg {
-		s, err := weather.GetSunriseAndSunset(l)
-		if err != nil {
-			return ErrMsg{fmt.Errorf("sunrise/sunset error: %w", err)}
-		}
-		return SunriseAndSunsetMsg{s}
+func NotifyBadWeather(c cfg.UserConfig, h weather.HourlyWeatherResponse, city string) tea.Cmd {
+	if !c.BadWeatherNotification {
+		return nil
 	}
-}
-
-func FetchHourlyWeather(l geocoding.LocationInfo, u cfg.UserConfig) tea.Cmd {
+	h.Hourly.Time = slices.Clone(h.Hourly.Time)
 	return func() tea.Msg {
-		h, err := weather.GetHourlyWeather(l, u)
-		if err != nil {
-			return ErrMsg{fmt.Errorf("hourly weather error: %w", err)}
-		}
-		if u.BadWeatherNotification {
-			notifications.BadWeatherNotification(u, h, l.City)
-		}
-		return HourlyWeatherMsg{h}
+		notifications.BadWeatherNotification(c, h, city)
+		return nil
 	}
 }
 

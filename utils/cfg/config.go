@@ -52,6 +52,7 @@ type UserConfig struct {
 	HideDiagram                   bool              `json:"hide_diagram"`
 	HideSideText                  bool              `json:"hide_side_text"`
 	ShowHints                     bool              `json:"show_hints"`
+	ShowVersion                   bool              `json:"show_version"`
 	ColorfulTUI                   bool              `json:"colorful_tui"`
 	BadWeatherNotification        bool              `json:"bad_weather_notification"`
 	BadWeatherLookahead           int               `json:"bad_weather_lookahead"`
@@ -137,14 +138,36 @@ func LoadConfig() UserConfig {
 	}
 	cfg.Validate()
 	if broken == nil {
-		SaveConfig(cfg)
+		if updated, err := encodeConfig(cfg); err != nil || !bytes.Equal(updated, data) {
+			SaveConfig(cfg)
+		}
 	}
 	log.Debug("Config loaded successfully.", "config", cfg)
 	return cfg
 }
 
+func UpdateConfig(change func(*UserConfig)) error {
+	cfg := DefaultConfig()
+	if file, err := utils.GetConfigFile(); err == nil {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		if err := json.Unmarshal(data, &cfg); err != nil {
+			return err
+		}
+		cfg.Validate()
+	}
+	change(&cfg)
+	return SaveConfig(cfg)
+}
+
+func encodeConfig(cfg UserConfig) ([]byte, error) {
+	return json.MarshalIndent(cfg, "", "    ")
+}
+
 func SaveConfig(cfg UserConfig) error {
-	data, err := json.MarshalIndent(cfg, "", "    ")
+	data, err := encodeConfig(cfg)
 	if err != nil {
 		return err
 	}
@@ -175,11 +198,12 @@ func ParseUnitSystem(s string) UnitSystem {
 func DefaultConfig() UserConfig {
 	return UserConfig{
 		OptionalLocationProvider:      3,
-		WindowsLocalLocationDetection: true,
+		WindowsLocalLocationDetection: false,
 		HideDiagram:                   false,
 		HideSideText:                  false,
 		Units:                         Metric,
 		ShowHints:                     true,
+		ShowVersion:                   false,
 		ColorfulTUI:                   true,
 		DiagramHoursBefore:            2,
 		DiagramHoursAfter:             6,
@@ -197,7 +221,7 @@ func DefaultConfig() UserConfig {
 		DiagramThresholds:             []float64{0, 15, 25},
 		SideTextWidth:                 30,
 		Colors:                        DefaultColors(),
-		Clock:                         ClockAnalog,
+		Clock:                         ClockDigital,
 		ClockDate:                     true,
 		ClockSeconds:                  false,
 		ClockSize:                     0,
@@ -226,12 +250,9 @@ func (c *UserConfig) Validate() {
 
 	c.Units = ParseUnitSystem(string(c.Units))
 
-	if c.DiagramHoursAfter < 0 || c.DiagramHoursAfter > MaxHoursAfter {
-		c.DiagramHoursAfter = example.DiagramHoursAfter
-	}
-	if c.DiagramHoursBefore < 0 || c.DiagramHoursBefore > MaxHoursBefore {
-		c.DiagramHoursBefore = example.DiagramHoursBefore
-	}
+	checkRange("location_provider_id", &c.OptionalLocationProvider, 1, 3, example.OptionalLocationProvider)
+	checkRange("diagram_hours_after", &c.DiagramHoursAfter, 0, MaxHoursAfter, example.DiagramHoursAfter)
+	checkRange("diagram_hours_before", &c.DiagramHoursBefore, 0, MaxHoursBefore, example.DiagramHoursBefore)
 
 	v := reflect.ValueOf(&c.Colors).Elem()
 	d := reflect.ValueOf(DefaultColors())

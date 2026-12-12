@@ -2,8 +2,6 @@ package utils
 
 import (
 	"encoding/json"
-	"io"
-	"net/http"
 
 	"github.com/masterminds/semver"
 	"github.com/zenpaw-labs/skypaw/network"
@@ -37,17 +35,10 @@ func IsUpdatesAvailable(currentVersion string) (bool, string, error) {
 	if err != nil {
 		return false, "", err
 	}
-	httpsResp, err := http.Get(network.GithubLatestReleaseEndpoint)
-	if err != nil {
-		return false, "", err
-	}
-	defer httpsResp.Body.Close()
 	githubResponse := GithubLatestReleaseResponse{}
-	b, err := io.ReadAll(httpsResp.Body)
-	if err != nil {
+	if err := network.GetJSON(network.GithubLatestReleaseEndpoint, &githubResponse); err != nil {
 		return false, "", err
 	}
-	json.Unmarshal(b, &githubResponse)
 	lVer, err := semver.NewVersion(githubResponse.TagName)
 	if err != nil {
 		return false, "", err

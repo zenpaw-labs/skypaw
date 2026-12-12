@@ -10,13 +10,13 @@ Run `skypaw --config` to see where your config is. All options are optional: ski
 |---|---|---|
 | `city` | `""` | Static location, where we pick weather. Leave empty for autodetect. |
 | `location_provider_id` | `3` | `1`–`3`. See [here](#-location-providers). |
-| `windows_local_location_detection` | `true` | Runs a PowerShell command to get coordinates from current location. |
+| `windows_local_location_detection` | `false` | Windows only. Runs a PowerShell command to get coordinates from the system. It may be more precise, but loading takes longer. |
 | `units` | `Metric` | `Metric` or `Imperial` |
 | `wind_unit` | `Auto` | `km/h`, `m/s`, `mph` or `kn`. `Auto` picks `km/h` or `mph` according to `units`. |
 | `weather_names` | `{}` | Your own weather descriptions. [See here](#-weather-names). |
 | `refresh_interval` | `30` | Seconds between weather updates (10–86400). |
-| `request_timeout` | `10` | Seconds to wait for a response from the network (1–120). |
-| `use_weather_cache` | `true` | Saves the weather to disk. Without internet the chart and the current weather are taken from the saved hourly forecast. |
+| `request_timeout` | `10` | Seconds to wait for a response from the network or from the location detection of Windows (1–120). |
+| `use_weather_cache` | `true` | Saves the weather to disk. The saved forecast is shown right after the start, while the new one is loading. Without internet the chart and the current weather are taken from the saved hourly forecast. |
 
 ### 📊 Diagram
 
@@ -60,12 +60,13 @@ Run `skypaw --config` to see where your config is. All options are optional: ski
 |---|---|---|
 | `colorful_tui` | `true` | Enables colors in the terminal. |
 | `show_hints` | `true` | Shows on-screen hints; toggled with `H`. |
+| `show_version` | `false` | Shows the version in the bottom right corner of the main screen. The loading screen always shows it. |
 | `hide_side_text` | `false` | Hides the text next to the window (`template_left` and `template_right`) in fullscreen. The clock stays. |
 | `side_text_width` | `30` | Max width of this text in columns (14–80). Longer lines are wrapped. |
 | `template_left` | [See here](#-blocks-around-the-cat) | Text to the left of the cat (fullscreen). |
 | `template_right` | `[]` | Text to the right of the cat (fullscreen). |
 | `template_bottom` | [See here](#-blocks-around-the-cat) | Text under the cat (fullscreen). |
-| `single_line_output` | `false` | For automation, scripting, etc. |
+| `single_line_output` | `false` | For automation, scripting, etc. Prints one line and exits. Errors go to stderr with exit code `1`. |
 | `single_line_template` | [See here](#-blocks-around-the-cat) | Same as the templates above, but for single line. |
 | `keys` | [See here](#️-keys) | Hotkeys. |
 | `messages` | [See here](#-messages) | Texts of the interface. |
@@ -151,6 +152,28 @@ These options are inside of `keys`. Each action has a list of keys, the first on
     "diagram": ["d"],
     "hints": ["h", "?"]
 }
+```
+
+## 🚩 Flags
+Flags work only for the current run and don't change your config.
+
+| Flag | Option | Description |
+|---|---|---|
+| `-l`, `--location` | `city` | City to check weather for. `""` for autodetect. |
+| `-p`, `--provider` | `location_provider_id` | `1`–`3`. |
+| `-u`, `--units` | `units` | `metric` or `imperial` |
+| `-s`, `--single` | `single_line_output` | Prints one line and exits. |
+| `--hours-before` | `diagram_hours_before` | `0`–`24` |
+| `--hours-after` | `diagram_hours_after` | `0`–`48` |
+| `--show-version` | `show_version` | Shows the version on the main screen. |
+| `-v`, `--version` | | Prints the version and checks for updates. |
+| `-c`, `--config` | | Prints the path to the folder with your config. |
+| `-i`, `--install` | | Adds skypaw to your PATH. |
+| `-D`, `--debugger` | `always_run_debugger` | Writes a log file. |
+| `-P`, `--profiler` | | Writes CPU and memory profiles. |
+
+```
+skypaw --single --location London --units imperial
 ```
 
 ## 📍 Location providers
@@ -268,9 +291,7 @@ These options are inside of `messages`. An empty hint (`""`) is not shown.
 | `hint_diagram` | `diagram` |
 | `hint_hints` | `hints` |
 | `loading_location` | `📍 Detecting location` |
-| `loading_weather` | `⛅ Fetching weather` |
-| `loading_hourly` | `🕐 Loading hourly data` |
-| `loading_sunrise` | `🌇 Loading sunrise data` |
+| `loading_weather` | `⛅ Fetching weather and forecast` |
 | `updated` | `✓ Updated at` |
 | `update_failed` | `✗ Update failed, showing saved forecast` |
 | `offline_forecast` | `Offline mode • Forecast from` |

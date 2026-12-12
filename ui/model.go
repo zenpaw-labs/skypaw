@@ -16,7 +16,6 @@ import (
 	"charm.land/lipgloss/v2"
 	"charm.land/log/v2"
 	"github.com/guptarohit/asciigraph"
-	"github.com/zenpaw-labs/skypaw/network"
 	"github.com/zenpaw-labs/skypaw/network/geocoding"
 	"github.com/zenpaw-labs/skypaw/network/weather"
 	"github.com/zenpaw-labs/skypaw/utils/cfg"
@@ -30,8 +29,6 @@ const (
 	LoadingCompleted = 0
 	LoadingLocation  = 1
 	LoadingWeather   = 2
-	LoadingSunrise   = 3
-	LoadingHourly    = 4
 )
 
 type Model struct {
@@ -48,6 +45,9 @@ type Model struct {
 	CurrentMonth   time.Month
 	IsLoading      int
 	isOfflineMode  bool
+	fromCache      bool
+	target         geocoding.LocationInfo
+	targetReady    bool
 	updatedAt      time.Time
 	refreshing     int
 	notice         string
@@ -78,9 +78,8 @@ type Model struct {
 func InitialModel(c cfg.UserConfig, version string) Model {
 	s := spinner.New()
 	s.Spinner = spinner.MiniDot
-	network.SetTimeout(time.Duration(c.RequestTimeout) * time.Second)
 
-	return Model{
+	m := Model{
 		Config:      c,
 		Version:     version,
 		CurrentTime: time.Now(),
@@ -91,19 +90,17 @@ func InitialModel(c cfg.UserConfig, version string) Model {
 		tmplRight:   loadBlock(c.TemplateRight, cfg.DefaultTemplateRight(), c.ColorfulTUI),
 		tmplBottom:  loadBlock(c.TemplateBottom, cfg.DefaultTemplateBottom(), c.ColorfulTUI),
 	}
+	m.startFromCache()
+	return m
 }
 
 func (m Model) Init() tea.Cmd {
 	var cmds []tea.Cmd
-	if m.Config.UserCity != "" {
-		cmds = append(cmds, FetchLocationByName(m.Config.UserCity))
-	} else {
-		cmds = append(cmds, FetchLocation(m.Config, m.Config.WindowsLocalLocationDetection))
-	}
+	cmds = append(cmds, m.startUpdate())
 	cmds = append(cmds, DoTick())
 	cmds = append(cmds, DoWeatherRefreshTick(m.Config))
 	cmds = append(cmds, m.spinner.Tick)
-	if !m.Config.SingleLineOutput && m.Config.Animation.Enabled {
+	if m.Config.Animation.Enabled {
 		cmds = append(cmds, DoSceneTick(m.Config))
 	}
 	return tea.Batch(cmds...)
@@ -112,58 +109,41 @@ func (m Model) Init() tea.Cmd {
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case GeocodingMsg:
-		m.Location = msg.Data
-		if m.IsLoading != LoadingCompleted {
-			m.IsLoading = LoadingWeather
-		}
-		m.advanceRefresh(LoadingWeather)
-		return m, FetchWeather(m.Location, m.Config.Units)
+		m.target = msg.Data
+		m.targetReady = true
+		cmd := m.startUpdate()
+		return m, cmd
 
-	case WeatherMsg:
-		m.Weather = msg.Data
-		m.Location = msg.LocationInfo
-		if m.IsLoading != LoadingCompleted {
-			m.IsLoading = LoadingHourly
-		}
-		m.advanceRefresh(LoadingHourly)
-		return m, FetchHourlyWeather(m.Location, m.Config)
-
-	case HourlyWeatherMsg:
-		m.Hourly = msg.HourlyWeatherResponse
+	case ForecastMsg:
+		m.Location = msg.Location
+		m.Weather = msg.Data.Current
+		m.Hourly = msg.Data.Hourly
+		m.SunriseAndSunset = msg.Data.Sun
+		notify := NotifyBadWeather(m.Config, m.Hourly, m.Location.City)
 
 		if err := convertToLocalTime(&m.Hourly); err != nil {
 			log.Error("Failed to convert hourly time", "err", err)
 		}
 
-		if m.IsLoading != LoadingCompleted {
-			m.IsLoading = LoadingSunrise
-		}
-		m.advanceRefresh(LoadingSunrise)
-		return m, FetchSunriseAndSunset(m.Location)
-
-	case SunriseAndSunsetMsg:
 		m.IsLoading = LoadingCompleted
-		m.SunriseAndSunset = msg.SunriseAndSunsetResponse
 		m.isOfflineMode = false
+		m.fromCache = false
 		m.Err = nil
 		m.updatedAt = time.Now()
 		m.finishRefresh(m.Config.Messages.Updated + " " + m.updatedAt.Format(m.Config.TimeFormat))
 
-		if m.Config.UseWeatherCache {
-			go weather.Save(m.Location, m.Weather, m.Hourly, m.SunriseAndSunset, m.Config.Units)
-		}
-		return m, nil
+		return m, tea.Batch(notify, func() tea.Msg {
+			m.saveCache()
+			return nil
+		})
 
 	case RefreshWeatherMsg:
-		if m.IsLoading != LoadingCompleted || m.refreshing != 0 {
-			return m, DoWeatherRefreshTick(m.Config)
+		next := DoWeatherRefreshTick(m.Config)
+		if m.isUpdating() || errors.Is(m.Err, geocoding.ErrNotFound) {
+			return m, next
 		}
-
-		return m, tea.Batch(
-			FetchWeather(m.Location, m.Config.Units),
-			FetchHourlyWeather(m.Location, m.Config),
-			DoWeatherRefreshTick(m.Config),
-		)
+		cmd := m.startUpdate()
+		return m, tea.Batch(cmd, next)
 
 	case TickMsg:
 		m.CurrentTime = time.Time(msg)
@@ -199,35 +179,25 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		if pressed(m.Config.Keys.Refresh) {
-			if m.refreshing != 0 {
+			if m.isUpdating() {
 				return m, nil
 			}
 			if m.IsLoading == LoadingCompleted {
 				m.refreshing = LoadingWeather
-				return m, FetchWeather(m.Location, m.Config.Units)
 			}
-			m.Err = nil
-
-			if m.Location.City == "" && m.Location.Region == "" {
-				m.IsLoading = LoadingLocation
-				if m.Config.UserCity != "" {
-					return m, FetchLocationByName(m.Config.UserCity)
-				}
-				return m, FetchLocation(m.Config, m.Config.WindowsLocalLocationDetection)
-			}
-			m.IsLoading = LoadingWeather
-			return m, FetchWeather(m.Location, m.Config.Units)
+			cmd := m.startUpdate()
+			return m, cmd
 		}
 
 		if pressed(m.Config.Keys.Diagram) {
 			m.Config.HideDiagram = !m.Config.HideDiagram
-			cfg.SaveConfig(m.Config)
+			m.saveOption(func(c *cfg.UserConfig) { c.HideDiagram = m.Config.HideDiagram })
 			return m, nil
 		}
 
 		if pressed(m.Config.Keys.Hints) {
 			m.Config.ShowHints = !m.Config.ShowHints
-			cfg.SaveConfig(m.Config)
+			m.saveOption(func(c *cfg.UserConfig) { c.ShowHints = m.Config.ShowHints })
 		}
 
 	case ErrMsg:
@@ -238,14 +208,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 
+		if !errors.Is(msg.Err, geocoding.ErrNotFound) && m.tryRestoreFromCache() {
+			return m, nil
+		}
+
 		m.IsLoading = LoadingError
 		var netErr net.Error
 
 		if errors.As(msg.Err, &netErr) {
-			if m.tryRestoreFromCache() {
-				return m, nil
-			}
-
 			t := m.Config.Messages.Offline
 			if netErr.Timeout() {
 				t = m.Config.Messages.Timeout
@@ -267,9 +237,45 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 const noticeDuration = 4 * time.Second
 
-func (m *Model) advanceRefresh(stage int) {
+func (m Model) isUpdating() bool {
+	return m.refreshing != 0 || m.IsLoading != LoadingCompleted && m.IsLoading != LoadingError
+}
+
+func (m *Model) startUpdate() tea.Cmd {
+	stage := LoadingWeather
+	if !m.targetReady {
+		stage = LoadingLocation
+	}
+	if m.IsLoading != LoadingCompleted {
+		m.IsLoading = stage
+	}
 	if m.refreshing != 0 {
 		m.refreshing = stage
+	}
+	m.Err = nil
+
+	if m.targetReady {
+		return FetchForecast(m.target, m.Config.Units)
+	}
+	if m.Config.UserCity != "" {
+		return FetchLocationByName(m.Config.UserCity)
+	}
+	return FetchLocation(m.Config, m.Config.WindowsLocalLocationDetection)
+}
+
+func (m Model) saveOption(change func(*cfg.UserConfig)) {
+	if err := cfg.UpdateConfig(change); err != nil {
+		log.Error("Failed to save config", "err", err)
+	}
+}
+
+func (m Model) saveCache() {
+	if !m.Config.UseWeatherCache {
+		return
+	}
+	err := weather.Save(m.Config.UserCity, m.Location, m.Weather, m.Hourly, m.SunriseAndSunset, m.Config.Units)
+	if err != nil {
+		log.Error("Failed to save weather cache", "err", err)
 	}
 }
 
@@ -383,18 +389,9 @@ func (m Model) View() tea.View {
 	loadingText := map[int]string{
 		LoadingLocation: m.Config.Messages.LoadingLocation,
 		LoadingWeather:  m.Config.Messages.LoadingWeather,
-		LoadingHourly:   m.Config.Messages.LoadingHourly,
-		LoadingSunrise:  m.Config.Messages.LoadingSunrise,
 	}
-	var rendered string
-	if m.Config.SingleLineOutput {
-		rendered = m.renderSingleLine(loadingText)
-	} else {
-		rendered = m.renderFullScreen(loadingText)
-	}
-
-	v := tea.NewView(rendered)
-	v.AltScreen = !m.Config.SingleLineOutput
+	v := tea.NewView(m.renderFullScreen(loadingText))
+	v.AltScreen = true
 	return v
 }
 
@@ -671,8 +668,11 @@ func (m Model) renderScreen(status string) string {
 	if left != "" {
 		c.card(panelMargin, y, left)
 	}
+	statusEnd := 0
 	if status != "" {
-		c.card(max((footerSpace-lipgloss.Width(status))/2, 1), height-1, status)
+		x := max((footerSpace-lipgloss.Width(status))/2, 1)
+		statusEnd = x + lipgloss.Width(status)
+		c.card(x, height-1, status)
 	}
 	if right != "" {
 		full := newCanvas(width, height)
@@ -681,6 +681,12 @@ func (m Model) renderScreen(status string) string {
 		}
 		full.text(width-panelMargin-lipgloss.Width(right), max((height-lipgloss.Height(right))/2, 0), right)
 		c = full
+	}
+	if m.Config.ShowVersion && m.Version != "" {
+		label := m.renderVersion()
+		if x := width - lipgloss.Width(label); x > statusEnd {
+			c.card(x, height-1, label)
+		}
 	}
 	return c.render(m.Config.ColorfulTUI)
 }
@@ -899,6 +905,33 @@ func colorizedSeries(temps []float64, c cfg.UserConfig) ([][]float64, []asciigra
 	return series, colors
 }
 
+func (m *Model) startFromCache() {
+	if !m.Config.UseWeatherCache {
+		return
+	}
+	data, err := weather.Load(m.Config)
+	if err != nil || !data.IsFor(m.Config.UserCity) {
+		return
+	}
+	if m.Config.UserCity != "" {
+		m.target = data.Location
+		m.targetReady = true
+		m.IsLoading = LoadingWeather
+	}
+
+	shown := *m
+	shown.showCache(data)
+	if _, ok := shown.cachedForecast(); !ok {
+		return
+	}
+	*m = shown
+	m.fromCache = true
+	m.refreshing = LoadingLocation
+	if m.targetReady {
+		m.refreshing = LoadingWeather
+	}
+}
+
 func (m *Model) tryRestoreFromCache() bool {
 	if !m.Config.UseWeatherCache {
 		return false
@@ -909,36 +942,20 @@ func (m *Model) tryRestoreFromCache() bool {
 		log.Error("Failed to load weather cache", "err", err)
 		return false
 	}
+	if len(data.Hourly.Hourly.Time) == 0 || !data.IsUsableFor(m.Config.UserCity) {
+		return false
+	}
+	m.showCache(data)
+	m.isOfflineMode = true
+	return true
+}
+
+func (m *Model) showCache(data *weather.WeatherCache) {
 	m.updatedAt = data.LastUpdatedAt
 	m.Location = data.Location
 	m.Weather = data.Weather
 	m.Hourly = data.Hourly
 	m.SunriseAndSunset = data.SunriseSunset
-
 	m.IsLoading = LoadingCompleted
-	m.isOfflineMode = true
 	m.Err = nil
-	return true
-}
-
-func (m Model) renderSingleLine(loadingText map[int]string) string {
-	if m.IsLoading == LoadingError || m.Err != nil {
-		errStr := m.Err.Error()
-		if m.Config.ColorfulTUI {
-			errStr = lipgloss.NewStyle().Foreground(ColorError).Render(errStr)
-		}
-		return fmt.Sprintf("❌ Error: %s", errStr)
-	}
-
-	if m.IsLoading != LoadingCompleted {
-		text := loadingText[m.IsLoading]
-		if m.Config.ColorfulTUI {
-			text = lipgloss.NewStyle().Foreground(ColorLoading).Render(text)
-		}
-		return fmt.Sprintf("%s %s", m.spinner.View(), text)
-	}
-
-	out := execTemplate(m.tmplSingle, m.outputData())
-	out = strings.ReplaceAll(out, "\r", "")
-	return strings.ReplaceAll(out, "\n", " ")
 }

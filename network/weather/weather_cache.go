@@ -3,6 +3,7 @@ package weather
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/zenpaw-labs/skypaw/network/geocoding"
@@ -11,6 +12,7 @@ import (
 )
 
 type WeatherCache struct {
+	Query         string                   `json:"query"`
 	LastUpdatedAt time.Time                `json:"last_updated_at"`
 	Location      geocoding.LocationInfo   `json:"location"`
 	Weather       WeatherResponse          `json:"weather"`
@@ -37,9 +39,25 @@ func Load(cfg cfg.UserConfig) (*WeatherCache, error) {
 	return &cache, nil
 }
 
-func Save(l geocoding.LocationInfo, w WeatherResponse, h HourlyWeatherResponse, s SunriseAndSunsetResponse, u cfg.UnitSystem) error {
+func cacheQuery(city string) string {
+	if city == "" {
+		return "auto"
+	}
+	return "city:" + strings.ToLower(city)
+}
+
+func (c WeatherCache) IsFor(city string) bool {
+	return c.Query == cacheQuery(city)
+}
+
+func (c WeatherCache) IsUsableFor(city string) bool {
+	return city == "" || c.IsFor(city) || strings.EqualFold(c.Location.City, city)
+}
+
+func Save(city string, l geocoding.LocationInfo, w WeatherResponse, h HourlyWeatherResponse, s SunriseAndSunsetResponse, u cfg.UnitSystem) error {
 	path := utils.GetWeatherCacheDir()
 	cache := WeatherCache{
+		Query:         cacheQuery(city),
 		LastUpdatedAt: time.Now(),
 		Location:      l,
 		Weather:       w,
@@ -52,7 +70,11 @@ func Save(l geocoding.LocationInfo, w WeatherResponse, h HourlyWeatherResponse, 
 		return err
 	}
 
-	return os.WriteFile(path, data, 0644)
+	temp := path + ".tmp"
+	if err := os.WriteFile(temp, data, 0644); err != nil {
+		return err
+	}
+	return os.Rename(temp, path)
 }
 
 func convertUnits(cache *WeatherCache, currentSystem cfg.UnitSystem) {

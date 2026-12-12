@@ -1,13 +1,13 @@
 package weather
 
 import (
-	"encoding/json"
-	"io"
+	"errors"
 	"math"
-	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"charm.land/log/v2"
 	"github.com/zenpaw-labs/skypaw/network"
@@ -17,6 +17,7 @@ import (
 
 const (
 	weatherUrl = "weather_url"
+	hourLayout = "2006-01-02T15:04"
 )
 
 var (
@@ -115,21 +116,30 @@ type DailyUnits struct {
 	Sunset  string `json:"sunset"`
 }
 
-func GetCurrentWeatherByLocationInfo(locationInfo geocoding.LocationInfo, unitSystem cfg.UnitSystem) (WeatherResponse, geocoding.LocationInfo, error) {
+type Forecast struct {
+	Current WeatherResponse
+	Hourly  HourlyWeatherResponse
+	Sun     SunriseAndSunsetResponse
+}
+
+func GetForecast(location geocoding.LocationInfo, unitSystem cfg.UnitSystem) (Forecast, error) {
 	/*
 		Requests generated for according to API Scheme of current weather by OpenMeteo
 		Docs of current weather API: https://open-meteo.com/en/docs#current_weather
+		Docs of Daily weather (including sunset & sunrise): https://open-meteo.com/en/docs#daily_weather_variables
 	*/
-	var (
-		weatherResponse WeatherResponse
-	)
 	rq := []string{"temperature_2m", "is_day", "weather_code", "wind_speed_10m", "wind_direction_10m"}
 	// TODO: Pressure, Wind (with arrow of direction) speed, "feels like", humidityHourly.
-	args := strings.Join(rq, ",")
+	h := []string{"temperature_2m", "weather_code", "wind_speed_10m", "wind_direction_10m"}
 	values := url.Values{}
-	values.Add("latitude", strconv.FormatFloat(locationInfo.Latitude, 'f', -1, 64))
-	values.Add("longitude", strconv.FormatFloat(locationInfo.Longitude, 'f', -1, 64))
-	values.Add("current", args)
+	values.Add("latitude", strconv.FormatFloat(location.Latitude, 'f', -1, 64))
+	values.Add("longitude", strconv.FormatFloat(location.Longitude, 'f', -1, 64))
+	values.Add("current", strings.Join(rq, ","))
+	values.Add("hourly", strings.Join(h, ","))
+	values.Add("daily", "sunrise,sunset")
+	values.Add("timezone", "auto")
+	values.Add("past_days", "1")
+	values.Add("forecast_days", "3")
 	if unitSystem == cfg.Imperial {
 		values.Set("temperature_unit", "fahrenheit")
 		values.Set("wind_speed_unit", "mph")
@@ -138,90 +148,49 @@ func GetCurrentWeatherByLocationInfo(locationInfo geocoding.LocationInfo, unitSy
 		values.Set("wind_speed_unit", "kmh")
 	}
 	fullUrl := network.WeatherEndpointApi + "forecast?" + values.Encode()
-	log.Debug("Current weather URL", weatherUrl, fullUrl)
+	log.Debug("Weather URL", weatherUrl, fullUrl)
 
-	resp, err := http.Get(fullUrl)
-	if err != nil {
-		return weatherResponse, locationInfo, err
+	var response struct {
+		WeatherResponse
+		HourlyWeatherResponse
+		UTCOffsetSeconds int64 `json:"utc_offset_seconds"`
+		Daily            Daily `json:"daily"`
 	}
-	defer resp.Body.Close()
-
-	bodyResp, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return weatherResponse, locationInfo, err
+	if err := network.GetJSON(fullUrl, &response); err != nil {
+		return Forecast{}, err
 	}
-
-	err = json.Unmarshal(bodyResp, &weatherResponse)
-	if err != nil {
-		return weatherResponse, locationInfo, err
-	}
-	weatherResponse.CurrentWeather.WindDirectionArrow = WindArrow(float64(weatherResponse.CurrentWeather.WindDirection10m))
-	return weatherResponse, locationInfo, nil
-}
-
-func GetHourlyWeather(location geocoding.LocationInfo, config cfg.UserConfig) (HourlyWeatherResponse, error) {
-	h := []string{"temperature_2m", "weather_code", "wind_speed_10m", "wind_direction_10m"}
-	values := url.Values{}
-	values.Add("latitude", strconv.FormatFloat(location.Latitude, 'f', -1, 64))
-	values.Add("longitude", strconv.FormatFloat(location.Longitude, 'f', -1, 64))
-	args := strings.Join(h, ",")
-	values.Add("hourly", args)
-	values.Add("past_days", "1")
-	values.Add("forecast_days", "2")
-	if config.Units == cfg.Imperial {
-		values.Set("temperature_unit", "fahrenheit")
-		values.Set("wind_speed_unit", "mph")
-	} else {
-		values.Set("temperature_unit", "celsius")
+	if response.CurrentWeather.Time == "" || len(response.Hourly.Time) == 0 {
+		return Forecast{}, errors.New("server returned no weather")
 	}
 
-	fullUrl := network.WeatherEndpointApi + "forecast?" + values.Encode()
-	log.Debug("Hourly weather URL", weatherUrl, fullUrl)
-	resp, err := http.Get(fullUrl)
-	wtr := HourlyWeatherResponse{}
-	if err != nil {
-		return wtr, err
-	}
-	defer resp.Body.Close()
-
-	bodyResponse, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return wtr, err
+	offset := time.Duration(response.UTCOffsetSeconds) * time.Second
+	for i, local := range response.Hourly.Time {
+		t, err := time.Parse(hourLayout, local)
+		if err != nil {
+			return Forecast{}, err
+		}
+		response.Hourly.Time[i] = t.Add(-offset).Format(hourLayout)
 	}
 
-	err = json.Unmarshal(bodyResponse, &wtr)
-	if err != nil {
-		return wtr, err
-	}
-	return wtr, nil
-}
-
-func GetSunriseAndSunset(location geocoding.LocationInfo) (SunriseAndSunsetResponse, error) {
-	/*
-		Request generated according to API of sunrise and sunset of OpenMeteo
-		Docs of Daily weather (including sunset & sunrise): https://open-meteo.com/en/docs#daily_weather_variables
-	*/
-	data := SunriseAndSunsetResponse{}
-	values := url.Values{}
-	values.Add("latitude", strconv.FormatFloat(location.Latitude, 'f', -1, 64))
-	values.Add("longitude", strconv.FormatFloat(location.Longitude, 'f', -1, 64))
-	values.Add("daily", "sunrise,sunset")
-	values.Add("timezone", "auto")
-	f := network.WeatherEndpointApi + "forecast?" + values.Encode()
-	log.Debug("Sunset & Sunrise weather URL", weatherUrl, f)
-
-	resp, err := http.Get(f)
-	if err != nil {
-		return data, err
-	}
-	defer resp.Body.Close()
-	b, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return data, err
+	today, _, _ := strings.Cut(response.CurrentWeather.Time, "T")
+	daily := response.Daily
+	if i := slices.Index(daily.Time, today); i > 0 && len(daily.Sunrise) > i && len(daily.Sunset) > i {
+		daily = Daily{Time: daily.Time[i:], Sunrise: daily.Sunrise[i:], Sunset: daily.Sunset[i:]}
 	}
 
-	json.Unmarshal(b, &data)
-	return data, nil
+	response.CurrentWeather.WindDirectionArrow = WindArrow(float64(response.CurrentWeather.WindDirection10m))
+	return Forecast{
+		Current: response.WeatherResponse,
+		Hourly:  response.HourlyWeatherResponse,
+		Sun: SunriseAndSunsetResponse{
+			Latitude:             response.Latitude,
+			Longitude:            response.Longitude,
+			UTCOffsetSeconds:     response.UTCOffsetSeconds,
+			Timezone:             response.Timezone,
+			TimezoneAbbreviation: response.TimezoneAbbreviation,
+			Daily:                daily,
+		},
+	}, nil
 }
 
 func GetCurrentWeatherName(weatherCode int, custom map[string]string) string {
