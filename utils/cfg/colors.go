@@ -10,6 +10,21 @@ type ColorsConfig struct {
 	Error            string `json:"error"`
 	Loading          string `json:"loading"`
 	OfflineOrTimeout string `json:"offline_or_timeout"`
+	Cat              string `json:"cat"`
+	Window           string `json:"window"`
+	Moon             string `json:"moon"`
+	Sill             string `json:"sill"`
+	Wallpaper        string `json:"wallpaper"`
+	Land             string `json:"land"`
+	Clock            string `json:"clock"`
+	ClockHour        string `json:"clock_hour"`
+	ClockMinute      string `json:"clock_minute"`
+	ClockSecond      string `json:"clock_second"`
+	Calendar         string `json:"calendar"`
+	DiagramFreezing  string `json:"diagram_freezing"`
+	DiagramCold      string `json:"diagram_cold"`
+	DiagramWarm      string `json:"diagram_warm"`
+	DiagramHot       string `json:"diagram_hot"`
 
 	WeatherClear            string `json:"weather_clear"`
 	WeatherPartlyCloudy     string `json:"weather_partly_cloudy"`
@@ -39,6 +54,21 @@ func DefaultColors() ColorsConfig {
 		Error:            "#ff0000",
 		Loading:          "#ff7ad7",
 		OfflineOrTimeout: "#3f3f3f",
+		Cat:              "#FFA657",
+		Window:           "#A67B5B",
+		Moon:             "#F5F3CE",
+		Sill:             "#A67B5B",
+		Wallpaper:        "#A67B5B",
+		Land:             "#609654",
+		Clock:            "#A67B5B",
+		ClockHour:        "#FFD700",
+		ClockMinute:      "#5FFFD7",
+		ClockSecond:      "#D7FFF5",
+		Calendar:         "#E5FEE5",
+		DiagramFreezing:  "#3B78FF",
+		DiagramCold:      "#61D6D6",
+		DiagramWarm:      "#F9F1A5",
+		DiagramHot:       "#E74856",
 
 		WeatherClear:            "#FFD700",
 		WeatherPartlyCloudy:     "#B0C4DE",

@@ -32,7 +32,7 @@ func Load(cfg cfg.UserConfig) (*WeatherCache, error) {
 	}
 
 	if cfg.Units != cache.UnitSystem {
-		convertTemperatureUnits(&cache, cfg.Units)
+		convertUnits(&cache, cfg.Units)
 	}
 	return &cache, nil
 }
@@ -55,7 +55,7 @@ func Save(l geocoding.LocationInfo, w WeatherResponse, h HourlyWeatherResponse, 
 	return os.WriteFile(path, data, 0644)
 }
 
-func convertTemperatureUnits(cache *WeatherCache, currentSystem cfg.UnitSystem) {
+func convertUnits(cache *WeatherCache, currentSystem cfg.UnitSystem) {
 	if cache == nil || cache.UnitSystem == currentSystem {
 		return
 	}
@@ -72,6 +72,16 @@ func convertTemperatureUnits(cache *WeatherCache, currentSystem cfg.UnitSystem) 
 
 	for i, temp := range cache.Hourly.Hourly.Temperature2m {
 		cache.Hourly.Hourly.Temperature2m[i] = convert(temp)
+	}
+
+	const kmInMile = 1.609344
+	windFactor := kmInMile
+	if toImperial {
+		windFactor = 1 / kmInMile
+	}
+	cache.Weather.CurrentWeather.WindSpeed10m *= windFactor
+	for i := range cache.Hourly.Hourly.WindSpeed10m {
+		cache.Hourly.Hourly.WindSpeed10m[i] *= windFactor
 	}
 
 	cache.UnitSystem = currentSystem

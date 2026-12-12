@@ -79,9 +79,11 @@ type HourlyWeatherResponse struct {
 		Learn more: https://open-meteo.com/en/docs#hourly_weather_variables
 	*/
 	Hourly struct {
-		Time          []string  `json:"time"`
-		Temperature2m []float64 `json:"temperature_2m"`
-		WeatherCode   []int     `json:"weather_code"`
+		Time             []string  `json:"time"`
+		Temperature2m    []float64 `json:"temperature_2m"`
+		WeatherCode      []int     `json:"weather_code"`
+		WindSpeed10m     []float64 `json:"wind_speed_10m"`
+		WindDirection10m []int     `json:"wind_direction_10m"`
 	} `json:"hourly"`
 }
 
@@ -130,7 +132,7 @@ func GetCurrentWeatherByLocationInfo(locationInfo geocoding.LocationInfo, unitSy
 	values.Add("current", args)
 	if unitSystem == cfg.Imperial {
 		values.Set("temperature_unit", "fahrenheit")
-		values.Set("temperature_unit", "fahrenheit")
+		values.Set("wind_speed_unit", "mph")
 	} else {
 		values.Set("temperature_unit", "celsius")
 		values.Set("wind_speed_unit", "kmh")
@@ -158,7 +160,7 @@ func GetCurrentWeatherByLocationInfo(locationInfo geocoding.LocationInfo, unitSy
 }
 
 func GetHourlyWeather(location geocoding.LocationInfo, config cfg.UserConfig) (HourlyWeatherResponse, error) {
-	h := []string{"temperature_2m", "weather_code"}
+	h := []string{"temperature_2m", "weather_code", "wind_speed_10m", "wind_direction_10m"}
 	values := url.Values{}
 	values.Add("latitude", strconv.FormatFloat(location.Latitude, 'f', -1, 64))
 	values.Add("longitude", strconv.FormatFloat(location.Longitude, 'f', -1, 64))
@@ -168,6 +170,7 @@ func GetHourlyWeather(location geocoding.LocationInfo, config cfg.UserConfig) (H
 	values.Add("forecast_days", "2")
 	if config.Units == cfg.Imperial {
 		values.Set("temperature_unit", "fahrenheit")
+		values.Set("wind_speed_unit", "mph")
 	} else {
 		values.Set("temperature_unit", "celsius")
 	}
@@ -221,7 +224,10 @@ func GetSunriseAndSunset(location geocoding.LocationInfo) (SunriseAndSunsetRespo
 	return data, nil
 }
 
-func GetCurrentWeatherName(weatherCode int) string {
+func GetCurrentWeatherName(weatherCode int, custom map[string]string) string {
+	if name := custom[strconv.Itoa(weatherCode)]; name != "" {
+		return name
+	}
 	return weatherCodes[weatherCode]
 }
 

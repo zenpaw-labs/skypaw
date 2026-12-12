@@ -1,26 +1,157 @@
 <h2 align="center">skypaw: Config</h2>
 
+Run `skypaw --config` to see where your config is. All options are optional: skip an option, and the default value is used. Case doesn't matter in values like `Analog` or `Auto`.
+
 ## ⚙️ Definition of options
 
-| Option | Description |
-|---|---|
-| `city` | Static location, where we pick weather. Leave empty for autodetect.|
-| `location_provider_id` | `1`–`3`. See [here](#-location-providers). |
-| `units` | `Metric` or `Imperial` |
-| `diagram_hours_before` | Hours to display before current hour (max: 24). |
-| `diagram_hours_after` | Hours to display after current hour (max: 48). |
-| `windows_local_location_detection` | Runs a PowerShell command to get coordinates from current location. |
-| `use_weather_cache` | Enables offline weather cache. |
-| `single_line_output` | For automation, scripting, etc. |
-| `hide_diagram` | Hides the temperature graph diagram; toggled with `S`. |
-| `show_hints` | Shows on-screen hints; toggled with `H`. |
-| `colorful_tui` | Enables colors in the terminal. |
-| `bad_weather_notification` | Sends a notification when rain, snow or thunderstorm is expected. |
-| `bad_weather_lookahead` | Hours ahead to check for bad weather before sending a notification. |
-| `template` | Template for your fullscreen output. [See here](#-customize). |
-| `single_line_template` | Same as `template`, but for single line. Also [read here](#-customize). |
-| `colors` | Colors used in the TUI. |
-| `always_run_debugger` [DEV] | Always runs the debugger, even without flags. |
+### 🌍 Location and weather
+
+| Option | Default | Description |
+|---|---|---|
+| `city` | `""` | Static location, where we pick weather. Leave empty for autodetect. |
+| `location_provider_id` | `3` | `1`–`3`. See [here](#-location-providers). |
+| `windows_local_location_detection` | `true` | Runs a PowerShell command to get coordinates from current location. |
+| `units` | `Metric` | `Metric` or `Imperial` |
+| `wind_unit` | `Auto` | `km/h`, `m/s`, `mph` or `kn`. `Auto` picks `km/h` or `mph` according to `units`. |
+| `weather_names` | `{}` | Your own weather descriptions. [See here](#-weather-names). |
+| `refresh_interval` | `30` | Seconds between weather updates (10–86400). |
+| `request_timeout` | `10` | Seconds to wait for a response from the network (1–120). |
+| `use_weather_cache` | `true` | Saves the weather to disk. Without internet the chart and the current weather are taken from the saved hourly forecast. |
+
+### 📊 Diagram
+
+| Option | Default | Description |
+|---|---|---|
+| `hide_diagram` | `false` | Hides the temperature graph diagram; toggled with `S`. |
+| `diagram_hours_before` | `2` | Hours to display before current hour (max: 24). |
+| `diagram_hours_after` | `6` | Hours to display after current hour (max: 48). |
+| `diagram_height` | `3` | Height in rows (2–12). |
+| `diagram_width` | `30` | Max width in columns (10–100). It also never takes more than a third of the terminal. |
+| `diagram_thresholds` | `[0, 15, 25]` | Temperatures in °C, where the color of the line changes: freezing, cold, warm, hot. Colors are [here](#-colors). |
+
+### 🔔 Notifications
+
+| Option | Default | Description |
+|---|---|---|
+| `bad_weather_notification` | `true` | Sends a notification when bad weather is expected. |
+| `bad_weather_types` | `["Thunderstorm", "Rain", "Snow", "Freezing_drizzle"]` | What is bad weather for you. `Drizzle` and `Fog` are also available. |
+| `bad_weather_lookahead` | `6` | Hours ahead to check for bad weather before sending a notification (0–48). |
+| `bad_weather_cooldown` | `3` | Min hours between notifications (0–48). |
+
+### 🕐 Clock and calendar
+
+| Option | Default | Description |
+|---|---|---|
+| `clock` | `Analog` | `Analog` is a classic clock on the wall, `Digital` is a clock on the windowsill, `None` hides the clock. |
+| `clock_seconds` | `false` | Shows seconds: a second hand on the classic clock, digits on the digital one. |
+| `clock_size` | `0` | Max height of the classic clock in rows (5–25). `0` picks it automatically. |
+| `clock_numbers` | `true` | Shows 12, 3, 6 and 9 on the classic clock. |
+| `clock_big_digits` | `true` | Big digits on the digital clock, if there is enough space. |
+| `clock_depth` | `true` | Makes the digital clock three-dimensional. |
+| `clock_date` | `true` | Shows the date. Not used with `"clock": "None"`. |
+| `calendar` | `Auto` | Paper calendar with the date: `Big`, `Small` or `Auto` (the biggest one that fits). With `None`, or if it doesn't fit, the date is shown with the clock. |
+| `month_names` | `[]` | 12 names of months for the calendar. Empty for English. |
+| `time_format` | `15:04` | Format of the time. [See here](#-time-and-date). |
+| `date_format` | `02.01.2006` | Format of the date. [See here](#-time-and-date). |
+
+### 📝 Text and output
+
+| Option | Default | Description |
+|---|---|---|
+| `colorful_tui` | `true` | Enables colors in the terminal. |
+| `show_hints` | `true` | Shows on-screen hints; toggled with `H`. |
+| `hide_side_text` | `false` | Hides the text next to the window (`template_left` and `template_right`) in fullscreen. The clock stays. |
+| `side_text_width` | `30` | Max width of this text in columns (14–80). Longer lines are wrapped. |
+| `template_left` | [See here](#-blocks-around-the-cat) | Text to the left of the cat (fullscreen). |
+| `template_right` | `[]` | Text to the right of the cat (fullscreen). |
+| `template_bottom` | [See here](#-blocks-around-the-cat) | Text under the cat (fullscreen). |
+| `single_line_output` | `false` | For automation, scripting, etc. |
+| `single_line_template` | [See here](#-blocks-around-the-cat) | Same as the templates above, but for single line. |
+| `keys` | [See here](#️-keys) | Hotkeys. |
+| `messages` | [See here](#-messages) | Texts of the interface. |
+| `colors` | [See here](#-colors) | Colors used in the TUI. |
+| `always_run_debugger` [DEV] | `false` | Always runs the debugger, even without flags. |
+
+### 🐈 Cat
+These options are inside of `cat`:
+
+| Option | Default | Description |
+|---|---|---|
+| `show` | `true` | Shows the cat. |
+| `size` | `100` | Size in percent of the biggest one that fits (30–100). |
+| `fur` | `true` | Fur on the silhouette. |
+| `tail_length` | `100` | Length of the tail in percent (0–200). `0` hides the tail. |
+| `ear_twitch` | `true` | One ear twitches from time to time. |
+| `sleep` | `Auto` | `Auto`: sleeps at night, `Always` or `Never`. |
+| `sleep_transition` | `5` | Seconds to lie down or to get up (0–300). |
+| `sleep_face` | `true` | Shows the face of the sleeping cat. |
+| `snore` | `true` | `Z` letters above the sleeping cat. |
+
+```json
+"cat": {
+    "size": 70,
+    "tail_length": 150,
+    "sleep": "Never"
+}
+```
+
+### 🪟 Scene
+These options are inside of `scene`:
+
+| Option | Default | Description |
+|---|---|---|
+| `time_of_day` | `Auto` | `Auto` compares your system time with the sunrise and the sunset. `Day` or `Night` is always the same. |
+| `sill_height` | `30` | Height of the windowsill in percent of the screen (15–60). |
+| `sill_texture` | `true` | Wood on the windowsill. |
+| `wallpaper` | `true` | Pattern on the wall. |
+| `sun`, `moon`, `stars` | `true` | What is in the clear sky. |
+| `clouds`, `fog` | `true` | Clouds and fog. |
+| `precipitation` | `100` | Amount of rain and snow in percent (0–200). `0` hides it. |
+| `lightning` | `true` | Flashes during a thunderstorm. Turn it off, if flickering is a problem for you. |
+| `landscape` | `true` | Hills and trees. |
+
+```json
+"scene": {
+    "sill_height": 40,
+    "wallpaper": false,
+    "lightning": false
+}
+```
+
+### 🎞️ Animation
+These options are inside of `animation`:
+
+| Option | Default | Description |
+|---|---|---|
+| `enabled` | `true` | With `false` the scene is a still picture. The clock still works. |
+| `fps` | `10` | Frames per second (1–10). Less frames, less CPU usage. |
+| `speed` | `100` | Speed of the weather and the cat in percent (10–400). |
+
+```json
+"animation": {
+    "fps": 5,
+    "speed": 50
+}
+```
+
+### ⌨️ Keys
+These options are inside of `keys`. Each action has a list of keys, the first one is shown in hints. An empty list (`[]`) turns the hotkey off. `Ctrl+C` always quits.
+
+| Option | Default | Description |
+|---|---|---|
+| `quit` | `["q"]` | Closes skypaw. |
+| `refresh` | `["r"]` | Updates the weather. |
+| `diagram` | `["s"]` | Shows or hides the diagram. |
+| `hints` | `["h"]` | Shows or hides the hints. |
+
+```json
+"keys": {
+    "quit": ["q", "esc"],
+    "refresh": ["r", "f5"],
+    "diagram": ["d"],
+    "hints": ["h", "?"]
+}
+```
 
 ## 📍 Location providers
 Default provider: **IPInfo** (`location_provider_id: 3`)
@@ -33,6 +164,119 @@ Default provider: **IPInfo** (`location_provider_id: 3`)
 
 ## 🎨 Customize
 You can customize output of skypaw by using `text/template`. Read docs [here](https://pkg.go.dev/text/template).
+
+### 🪟 Blocks around the cat
+In fullscreen the scene takes the whole terminal, and the text is placed in three blocks: `template_left`, `template_right` and `template_bottom`.
+Each block is a list of lines. Move lines between the blocks, remove them or add other [fields](#-fields). An empty list (`[]`) hides the block. Long lines are wrapped.
+
+```json
+"template_left": [
+    "{{.Temp | theme \"temp\"}}",
+    "{{.Condition | theme \"weather\"}}"
+],
+"template_right": [
+    "{{.City | theme \"location\"}}",
+    "{{printf \"Sunset %s\" .Sunset | theme \"date\"}}"
+],
+"template_bottom": []
+```
+
+Default values:
+```json
+"template_left": [
+    "{{printf \"📍 %s\" .Location | theme \"location\"}}",
+    "",
+    "{{.Temp | theme \"temp\"}}",
+    "{{.Condition | theme \"weather\"}}",
+    "{{.WindDirection | theme \"weather\"}} {{.WindSpeed | theme \"weather\"}}"
+],
+"template_right": [],
+"template_bottom": [
+    "{{if .Offline}}{{.OfflineNotice}}",
+    "{{end}}{{.Hints}}"
+],
+"single_line_template": "{{printf \"📍 %s\" .Location | theme \"location\"}}: {{.Temp | theme \"temp\"}}, {{.Condition | theme \"weather\"}}{{if .Offline}} {{\"(offline)\" | theme \"offline\"}}{{end}}"
+```
+
+### 🕐 Time and date
+`time_format` and `date_format` are used by the clock and by the fields `.Time` and `.Date`. The paper calendar has its own look and does not use `date_format`. A format is an example of how the moment `Monday, January 2, 15:04:05, 2006` should look:
+
+| `time_format` | Result | | `date_format` | Result |
+| --- | --- | --- | --- | --- |
+| `15:04` | `19:11` | | `02.01.2006` | `18.11.2026` |
+| `15:04:05` | `19:11:42` | | `2006-01-02` | `2026-11-18` |
+| `3:04 PM` | `7:11 PM` | | `Mon, Jan 2` | `Wed, Nov 18` |
+
+See all elements [here](https://pkg.go.dev/time#pkg-constants). Formats like `HH:mm` are not supported and are replaced with the default.
+
+```json
+"clock": "Digital",
+"clock_seconds": true,
+"time_format": "3:04 PM",
+"date_format": "Mon, Jan 2"
+```
+
+### 🌦 Weather names
+Use a weather code as a key. Codes that are not in the list keep the default name.
+
+| Code | Default name |
+| --- | --- |
+| `0` | Clear Sky |
+| `1` | Mainly Clear |
+| `2` | Partly Cloudy |
+| `3` | Overcast |
+| `45` | Fog |
+| `48` | Depositing rime fog |
+| `51` | Drizzle: Light intensity |
+| `53` | Drizzle: Moderate intensity |
+| `55` | Drizzle: Dense intensity |
+| `56` | Freezing Drizzle: Light intensity |
+| `57` | Freezing Drizzle: Dense intensity |
+| `61` | Rain: Slight intensity |
+| `63` | Rain: Moderate intensity |
+| `65` | Rain: Heavy intensity |
+| `66` | Freezing Rain: Light intensity |
+| `67` | Freezing Rain: Heavy intensity |
+| `71` | Snowfall: Slight intensity |
+| `73` | Snowfall: Moderate intensity |
+| `75` | Snowfall: Heavy intensity |
+| `77` | Snow Grains |
+| `80` | Rain Shower: Slight intensity |
+| `81` | Rain Shower: Moderate intensity |
+| `82` | Rain Shower: Violent intensity |
+| `85` | Snow Shower: Slight intensity |
+| `86` | Snow Shower: Heavy intensity |
+| `95` | Thunderstorm: Slight or moderate |
+| `96` | Thunderstorm with slight hail |
+| `99` | Thunderstorm with heavy hail |
+
+```json
+"weather_names": {
+    "0": "Not a cloud in the sky",
+    "61": "Take an umbrella",
+    "75": "Snowball time"
+}
+```
+
+### 💬 Messages
+These options are inside of `messages`. An empty hint (`""`) is not shown.
+
+| Option | Default |
+| --- | --- |
+| `hint_quit` | `quit` |
+| `hint_refresh` | `refresh` |
+| `hint_diagram` | `diagram` |
+| `hint_hints` | `hints` |
+| `loading_location` | `📍 Detecting location` |
+| `loading_weather` | `⛅ Fetching weather` |
+| `loading_hourly` | `🕐 Loading hourly data` |
+| `loading_sunrise` | `🌇 Loading sunrise data` |
+| `updated` | `✓ Updated at` |
+| `update_failed` | `✗ Update failed, showing saved forecast` |
+| `offline_forecast` | `Offline mode • Forecast from` |
+| `offline_last_update` | `Offline mode • Last update at` |
+| `offline` | `You're offline.` |
+| `timeout` | `Network timeout.` |
 
 ### 🧩 Functions
 The following template functions are available:
@@ -63,43 +307,186 @@ The following template functions are available:
 | `.WindSpeed` | Wind Speed | `11 km/h` or `11 mph` |
 | `.WindDirection` | Arrow with direction of wind. | `"↓", "↙", "←", "↖", "↑", "↗", "→", "↘"` |
 | `.WindDegrees` | Wind direction in degrees (where it blows from). | `225` |
-| `.Time` | Time | `15:04` |
+| `.Time` | Time in `time_format` | `15:04` |
 | `.TimeSec` | Time with seconds | `15:04:05` |
-| `.Date` | Date | `18.11.2026` |
+| `.Date` | Date in `date_format` | `18.11.2026` |
 | `.DateLong` | Weekday, month, day | `Wednesday, November 18` |
 | `.Weekday` | Weekday | `Wednesday` |
 | `.Offline` | `true`, if data was loaded from cache. | |
-| `.OfflineNotice` | Offline message with last update time (empty when online). | |
-| `.Art` | ASCII art (fullscreen only). | |
+| `.OfflineNotice` | Offline message with the time of the saved forecast (empty when online). | |
 | `.Hints` | Key hints (fullscreen only, empty if `show_hints` is off). | |
 
 ### 🌈 Colors
 
 You can customize the colors used in the TUI. Default values are provided below:
 
-| Key | Value |
-|---|---|
-| `location` | `#40E0D0` ![](https://placehold.co/16x16/40E0D0/40E0D0.png) |
-| `temp` | `#FFD700` ![](https://placehold.co/16x16/FFD700/FFD700.png) |
-| `weather_name` | `#9bcbff` ![](https://placehold.co/16x16/9bcbff/9bcbff.png) |
-| `time` | `#5FFFD7` ![](https://placehold.co/16x16/5FFFD7/5FFFD7.png) |
-| `date` | `#98FB98` ![](https://placehold.co/16x16/98FB98/98FB98.png) |
-| `hints` | `#4D4D4D` ![](https://placehold.co/16x16/4D4D4D/4D4D4D.png) |
-| `error` | `#ff0000` ![](https://placehold.co/16x16/ff0000/ff0000.png) |
-| `loading` | `#ff7ad7` ![](https://placehold.co/16x16/ff7ad7/ff7ad7.png) |
-| `offline_or_timeout` | `#3f3f3f` ![](https://placehold.co/16x16/3f3f3f/3f3f3f.png) |
-| `weather_clear` | `#FFD700` ![](https://placehold.co/16x16/FFD700/FFD700.png) |
-| `weather_partly_cloudy` | `#B0C4DE` ![](https://placehold.co/16x16/B0C4DE/B0C4DE.png) |
-| `weather_overcast` | `#778899` ![](https://placehold.co/16x16/778899/778899.png) |
-| `weather_fog` | `#9DB4C0` ![](https://placehold.co/16x16/9DB4C0/9DB4C0.png) |
-| `weather_drizzle` | `#87CEEB` ![](https://placehold.co/16x16/87CEEB/87CEEB.png) |
-| `weather_freezing_drizzle` | `#B0E0E6` ![](https://placehold.co/16x16/B0E0E6/B0E0E6.png) |
-| `weather_rain` | `#4169E1` ![](https://placehold.co/16x16/4169E1/4169E1.png) |
-| `weather_freezing_rain` | `#00CED1` ![](https://placehold.co/16x16/00CED1/00CED1.png) |
-| `weather_snowfall` | `#E0FFFF` ![](https://placehold.co/16x16/E0FFFF/E0FFFF.png) |
-| `weather_snow_grains` | `#CAE9FF` ![](https://placehold.co/16x16/CAE9FF/CAE9FF.png) |
-| `weather_rain_showers` | `#1E90FF` ![](https://placehold.co/16x16/1E90FF/1E90FF.png) |
-| `weather_snow_showers` | `#B0E0E6` ![](https://placehold.co/16x16/B0E0E6/B0E0E6.png) |
-| `weather_thunderstorm` | `#9400D3` ![](https://placehold.co/16x16/9400D3/9400D3.png) |
-| `weather_thunderstorm_hail` | `#FF6347` ![](https://placehold.co/16x16/FF6347/FF6347.png) |
-| `weather_unknown` | `#DA70D6` ![](https://placehold.co/16x16/DA70D6/DA70D6.png) |
+| Key | Value | Where |
+|---|---|---|
+| `location` | `#40E0D0` ![](https://placehold.co/16x16/40E0D0/40E0D0.png) | Location |
+| `temp` | `#FFD700` ![](https://placehold.co/16x16/FFD700/FFD700.png) | Temperature |
+| `weather_name` | `#9bcbff` ![](https://placehold.co/16x16/9bcbff/9bcbff.png) | Weather description and wind |
+| `time` | `#5FFFD7` ![](https://placehold.co/16x16/5FFFD7/5FFFD7.png) | Time on the digital clock |
+| `date` | `#98FB98` ![](https://placehold.co/16x16/98FB98/98FB98.png) | Date |
+| `hints` | `#4D4D4D` ![](https://placehold.co/16x16/4D4D4D/4D4D4D.png) | Hints |
+| `error` | `#ff0000` ![](https://placehold.co/16x16/ff0000/ff0000.png) | Errors |
+| `loading` | `#ff7ad7` ![](https://placehold.co/16x16/ff7ad7/ff7ad7.png) | Loading and updating |
+| `offline_or_timeout` | `#3f3f3f` ![](https://placehold.co/16x16/3f3f3f/3f3f3f.png) | Offline message |
+| `cat` | `#FFA657` ![](https://placehold.co/16x16/FFA657/FFA657.png) | Cat |
+| `window` | `#A67B5B` ![](https://placehold.co/16x16/A67B5B/A67B5B.png) | Window frame |
+| `moon` | `#F5F3CE` ![](https://placehold.co/16x16/F5F3CE/F5F3CE.png) | Moon, stars and snoring |
+| `sill` | `#A67B5B` ![](https://placehold.co/16x16/A67B5B/A67B5B.png) | Windowsill |
+| `wallpaper` | `#A67B5B` ![](https://placehold.co/16x16/A67B5B/A67B5B.png) | Wallpaper |
+| `land` | `#609654` ![](https://placehold.co/16x16/609654/609654.png) | Hills and trees without snow |
+| `clock` | `#A67B5B` ![](https://placehold.co/16x16/A67B5B/A67B5B.png) | Body of the clock |
+| `clock_hour` | `#FFD700` ![](https://placehold.co/16x16/FFD700/FFD700.png) | Hour hand |
+| `clock_minute` | `#5FFFD7` ![](https://placehold.co/16x16/5FFFD7/5FFFD7.png) | Minute hand |
+| `clock_second` | `#D7FFF5` ![](https://placehold.co/16x16/D7FFF5/D7FFF5.png) | Second hand |
+| `calendar` | `#E5FEE5` ![](https://placehold.co/16x16/E5FEE5/E5FEE5.png) | Paper calendar |
+| `diagram_freezing` | `#3B78FF` ![](https://placehold.co/16x16/3B78FF/3B78FF.png) | Diagram below the first threshold |
+| `diagram_cold` | `#61D6D6` ![](https://placehold.co/16x16/61D6D6/61D6D6.png) | Diagram below the second threshold |
+| `diagram_warm` | `#F9F1A5` ![](https://placehold.co/16x16/F9F1A5/F9F1A5.png) | Diagram below the third threshold |
+| `diagram_hot` | `#E74856` ![](https://placehold.co/16x16/E74856/E74856.png) | Diagram above the third threshold |
+| `weather_clear` | `#FFD700` ![](https://placehold.co/16x16/FFD700/FFD700.png) | Sun |
+| `weather_partly_cloudy` | `#B0C4DE` ![](https://placehold.co/16x16/B0C4DE/B0C4DE.png) | Clouds in the open sky |
+| `weather_overcast` | `#778899` ![](https://placehold.co/16x16/778899/778899.png) | Clouds |
+| `weather_fog` | `#9DB4C0` ![](https://placehold.co/16x16/9DB4C0/9DB4C0.png) | Fog |
+| `weather_drizzle` | `#87CEEB` ![](https://placehold.co/16x16/87CEEB/87CEEB.png) | Drizzle |
+| `weather_freezing_drizzle` | `#B0E0E6` ![](https://placehold.co/16x16/B0E0E6/B0E0E6.png) | Freezing drizzle |
+| `weather_rain` | `#4169E1` ![](https://placehold.co/16x16/4169E1/4169E1.png) | Rain |
+| `weather_freezing_rain` | `#00CED1` ![](https://placehold.co/16x16/00CED1/00CED1.png) | Freezing rain |
+| `weather_snowfall` | `#E0FFFF` ![](https://placehold.co/16x16/E0FFFF/E0FFFF.png) | Snow |
+| `weather_snow_grains` | `#CAE9FF` ![](https://placehold.co/16x16/CAE9FF/CAE9FF.png) | Snow grains |
+| `weather_rain_showers` | `#1E90FF` ![](https://placehold.co/16x16/1E90FF/1E90FF.png) | Rain showers |
+| `weather_snow_showers` | `#B0E0E6` ![](https://placehold.co/16x16/B0E0E6/B0E0E6.png) | Snow showers |
+| `weather_thunderstorm` | `#9400D3` ![](https://placehold.co/16x16/9400D3/9400D3.png) | Lightning |
+| `weather_thunderstorm_hail` | `#FF6347` ![](https://placehold.co/16x16/FF6347/FF6347.png) | Hail |
+| `weather_unknown` | `#DA70D6` ![](https://placehold.co/16x16/DA70D6/DA70D6.png) | Not used now |
+
+The diagram uses the nearest of 256 terminal colors.
+
+```json
+"colors": {
+    "cat": "#9E9E9E",
+    "window": "#ECEFF4",
+    "sill": "#D8DEE9"
+}
+```
+
+## 💡 Examples
+Copy the options that you like to your config. Options that are not listed keep their values.
+
+### 🌙 Calm night
+The cat always sleeps, nothing flashes, and everything is slow.
+```json
+{
+    "clock": "None",
+    "hide_diagram": true,
+    "show_hints": false,
+    "cat": {
+        "sleep": "Always"
+    },
+    "scene": {
+        "time_of_day": "Night",
+        "lightning": false
+    },
+    "animation": {
+        "fps": 5,
+        "speed": 50
+    }
+}
+```
+
+### 🧘 Only the window
+No cat, no text, just the weather.
+```json
+{
+    "clock": "None",
+    "hide_diagram": true,
+    "hide_side_text": true,
+    "template_bottom": [],
+    "cat": {
+        "show": false
+    },
+    "scene": {
+        "sill_height": 15,
+        "wallpaper": false
+    }
+}
+```
+
+### ⏰ Desk clock
+```json
+{
+    "clock": "Digital",
+    "clock_seconds": true,
+    "calendar": "Big",
+    "time_format": "15:04",
+    "hide_diagram": true,
+    "colors": {
+        "clock": "#4C566A",
+        "time": "#FF5555"
+    }
+}
+```
+
+### 📈 More forecast
+```json
+{
+    "diagram_hours_before": 3,
+    "diagram_hours_after": 20,
+    "diagram_height": 5,
+    "diagram_width": 60,
+    "wind_unit": "m/s",
+    "template_right": [
+        "{{printf \"↑ %s\" .Sunrise | theme \"temp\"}}",
+        "{{printf \"↓ %s\" .Sunset | theme \"temp\"}}"
+    ]
+}
+```
+
+### 🪶 Slow computer or SSH
+```json
+{
+    "refresh_interval": 600,
+    "animation": {
+        "enabled": false
+    },
+    "scene": {
+        "wallpaper": false,
+        "sill_texture": false
+    },
+    "cat": {
+        "fur": false
+    }
+}
+```
+
+### 💬 Your own words
+```json
+{
+    "month_names": [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    ],
+    "weather_names": {
+        "0": "Sunny",
+        "1": "Almost sunny",
+        "2": "Some clouds",
+        "3": "Gray sky"
+    },
+    "messages": {
+        "hint_quit": "bye",
+        "hint_refresh": "update",
+        "hint_diagram": "chart",
+        "hint_hints": "help",
+        "loading_weather": "⛅ Looking out of the window",
+        "updated": "✓ Fresh weather from",
+        "update_failed": "✗ No luck, showing saved forecast"
+    }
+}
+```
+
+## 🚑 If something is wrong
+- If a value is incorrect, skypaw writes a warning and uses the default one.
+- If the file has a mistake in JSON (for example, a missing comma), skypaw writes an error and saves a copy of your config next to it as `config.json.bak`.
+- To reset everything, delete the config. It will be created again.

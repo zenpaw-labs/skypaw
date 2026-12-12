@@ -12,35 +12,18 @@ import (
 	"github.com/zenpaw-labs/skypaw/utils/cfg"
 )
 
-const (
-	cooldown = 3 * time.Hour
-)
-
 var (
 	// cooldown
 	state   notifyState
 	stateMu sync.Mutex
 
-	badWeatherCodes = []int{
-		/*
-			Thunderstorm codes
-		*/
-		95, 96, 99,
-
-		/*
-			Rain codes
-		*/
-		61, 63, 65, 66, 67, 80, 81, 82,
-
-		/*
-			Snow codes
-		*/
-		71, 73, 75, 77, 85, 86,
-
-		/*
-			Freezing drizzle codes
-		*/
-		56, 57, 1, 2,
+	badWeatherCodes = map[string][]int{
+		"Thunderstorm":     {95, 96, 99},
+		"Rain":             {61, 63, 65, 66, 67, 80, 81, 82},
+		"Snow":             {71, 73, 75, 77, 85, 86},
+		"Freezing_drizzle": {56, 57},
+		"Drizzle":          {51, 53, 55},
+		"Fog":              {45, 48},
 	}
 )
 
@@ -52,7 +35,7 @@ type notifyState struct {
 
 func BadWeatherNotification(config cfg.UserConfig, wtr weather.HourlyWeatherResponse, city string) {
 	next := time.Now().Truncate(time.Hour).Add(time.Hour)
-	limit := next.Add(time.Duration(config.BadWeatherLookahead))
+	limit := next.Add(time.Duration(config.BadWeatherLookahead) * time.Hour)
 
 	for i, code := range wtr.Hourly.WeatherCode {
 		t, err := time.ParseInLocation("2006-01-02T15:04", wtr.Hourly.Time[i], time.UTC)
@@ -63,12 +46,12 @@ func BadWeatherNotification(config cfg.UserConfig, wtr weather.HourlyWeatherResp
 			break
 		}
 
-		if slices.Contains(badWeatherCodes, code) {
-			if shouldNotify(t, code) {
+		if isBadWeather(code, config.BadWeatherTypes) {
+			if shouldNotify(t, code, time.Duration(config.BadWeatherCooldown)*time.Hour) {
 				log.Debug("Bad Weather Notification", "weather_code", code)
 				err := beeep.Alert(
 					"Bad Weather Notice",
-					fmt.Sprintf("%s is expected in %s at %s", weather.GetCurrentWeatherName(code), city, t.In(time.Local).Format("15:04")),
+					fmt.Sprintf("%s is expected in %s at %s", weather.GetCurrentWeatherName(code, config.WeatherNames), city, t.In(time.Local).Format("15:04")),
 					"",
 				)
 				if err != nil {
@@ -82,7 +65,13 @@ func BadWeatherNotification(config cfg.UserConfig, wtr weather.HourlyWeatherResp
 	}
 }
 
-func shouldNotify(t time.Time, code int) bool {
+func isBadWeather(code int, types []string) bool {
+	return slices.ContainsFunc(types, func(t string) bool {
+		return slices.Contains(badWeatherCodes[t], code)
+	})
+}
+
+func shouldNotify(t time.Time, code int, cooldown time.Duration) bool {
 	stateMu.Lock()
 	defer stateMu.Unlock()
 

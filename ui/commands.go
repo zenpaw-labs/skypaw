@@ -48,7 +48,11 @@ func FetchHourlyWeather(l geocoding.LocationInfo, u cfg.UserConfig) tea.Cmd {
 
 func FetchLocationByName(location string) tea.Cmd {
 	return func() tea.Msg {
-		return GeocodingMsg{Data: geocoding.SearchLocation(location)}
+		l, err := geocoding.SearchLocation(location)
+		if err != nil {
+			return ErrMsg{fmt.Errorf("location error: %w", err)}
+		}
+		return GeocodingMsg{Data: l}
 	}
 }
 
@@ -62,8 +66,8 @@ func FetchLocation(config cfg.UserConfig, winDetect bool) tea.Cmd {
 	}
 }
 
-func DoWeatherRefreshTick() tea.Cmd {
-	return tea.Tick(30*time.Second, func(t time.Time) tea.Msg {
+func DoWeatherRefreshTick(c cfg.UserConfig) tea.Cmd {
+	return tea.Tick(time.Duration(c.RefreshInterval)*time.Second, func(t time.Time) tea.Msg {
 		return RefreshWeatherMsg(t)
 	})
 }

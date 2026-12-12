@@ -32,9 +32,7 @@ type OutputData struct {
 	Weekday       string
 	Offline       bool
 	OfflineNotice string
-
-	Art   string
-	Hints string
+	Hints         string
 }
 
 func themeColor(name string) (color.Color, bool) {
@@ -89,19 +87,23 @@ func buildTemplate(src string, colorful bool) (*template.Template, error) {
 	return template.New("output").Funcs(funcs).Parse(src)
 }
 
-func loadTemplate(c cfg.UserConfig) *template.Template {
-	t, err := buildTemplate(c.ActiveTemplate(), c.ColorfulTUI)
+func loadTemplate(src, fallback string, colorful bool) *template.Template {
+	t, err := buildTemplate(src, colorful)
 	if err == nil {
 		return t
 	}
 	log.Error("Invalid template in config, using default", "err", err)
 
-	t, err = buildTemplate(c.DefaultActiveTemplate(), c.ColorfulTUI)
+	t, err = buildTemplate(fallback, colorful)
 	if err != nil {
 		log.Error("Default template is broken", "err", err)
 		return nil
 	}
 	return t
+}
+
+func loadBlock(lines, fallback []string, colorful bool) *template.Template {
+	return loadTemplate(strings.Join(lines, "\n"), strings.Join(fallback, "\n"), colorful)
 }
 
 func (m Model) outputData() OutputData {
@@ -114,18 +116,21 @@ func (m Model) outputData() OutputData {
 	}
 
 	unit := "°C"
-	windUnit := "km/h"
 	if m.Config.Units == cfg.Imperial {
 		unit = "°F"
-		windUnit = "mph"
 	}
 
-	t := m.Weather.CurrentWeather.Temperature2m
+	current := m.currentWeather()
+	t := current.Temperature2m
+	wind, windUnit := convertWind(current.WindSpeed10m, m.Config)
 
 	var offlineNotice string
 	if m.isOfflineMode {
-		offlineNotice = fmt.Sprintf("Offline mode • Last update at %s",
-			m.offlineModeData.LastUpdatedAt.Format("15:04 (02.01.2006)"))
+		source := m.Config.Messages.OfflineLastUpdate
+		if _, ok := m.cachedForecast(); ok {
+			source = m.Config.Messages.OfflineForecast
+		}
+		offlineNotice = fmt.Sprintf("%s %s", source, m.updatedAt.Format("15:04 (02.01.2006)"))
 		if m.Config.ColorfulTUI {
 			offlineNotice = lipgloss.NewStyle().Foreground(ColorOfflineOrTimeout).Render(offlineNotice)
 		}
@@ -137,21 +142,33 @@ func (m Model) outputData() OutputData {
 		Location:  loc,
 		Temp:      fmt.Sprintf("%.1f%s", t, unit),
 		TempValue: t,
-		Condition: weather.GetCurrentWeatherName(m.Weather.CurrentWeather.WeatherCode),
+		Condition: weather.GetCurrentWeatherName(current.WeatherCode, m.Config.WeatherNames),
 		Sunrise:   firstTime(m.SunriseAndSunset.Daily.Sunrise),
 		Sunset:    firstTime(m.SunriseAndSunset.Daily.Sunset),
-		Time:      m.CurrentTime.Format("15:04"),
+		Time:      m.CurrentTime.Format(m.Config.TimeFormat),
 		TimeSec:   m.CurrentTime.Format("15:04:05"),
-		Date:      m.CurrentTime.Format("02.01.2006"),
+		Date:      m.CurrentTime.Format(m.Config.DateFormat),
 		DateLong: fmt.Sprintf("%s, %s %d",
 			m.CurrentTime.Weekday(), m.CurrentTime.Month(), m.CurrentTime.Day()),
 		Weekday:       m.CurrentTime.Weekday().String(),
 		Offline:       m.isOfflineMode,
 		OfflineNotice: offlineNotice,
-		WindSpeed:     fmt.Sprintf("%.1f %s", m.Weather.CurrentWeather.WindSpeed10m, windUnit),
-		WindDirection: weather.WindArrow(float64(m.Weather.CurrentWeather.WindDirection10m)),
-		WindDegrees:   fmt.Sprintf("%d", m.Weather.CurrentWeather.WindDirection10m),
+		WindSpeed:     fmt.Sprintf("%.1f %s", wind, windUnit),
+		WindDirection: weather.WindArrow(float64(current.WindDirection10m)),
+		WindDegrees:   fmt.Sprintf("%d", current.WindDirection10m),
 	}
+}
+
+func convertWind(speed float64, c cfg.UserConfig) (float64, string) {
+	source := cfg.WindKmh
+	if c.Units == cfg.Imperial {
+		source = cfg.WindMph
+	}
+	if c.WindUnit == cfg.WindAuto || c.WindUnit == source {
+		return speed, source
+	}
+	kmh := map[string]float64{cfg.WindKmh: 1, cfg.WindMs: 3.6, cfg.WindMph: 1.609344, cfg.WindKn: 1.852}
+	return speed * kmh[source] / kmh[c.WindUnit], c.WindUnit
 }
 
 func firstTime(list []string) string {
@@ -165,54 +182,14 @@ func firstTime(list []string) string {
 	return t.Format("15:04")
 }
 
-func (m Model) execTemplate(data OutputData) string {
-	if m.tmpl == nil {
+func execTemplate(tmpl *template.Template, data OutputData) string {
+	if tmpl == nil {
 		return "template error: see log"
 	}
 	var sb strings.Builder
-	if err := m.tmpl.Execute(&sb, data); err != nil {
+	if err := tmpl.Execute(&sb, data); err != nil {
 		log.Error("Template execute failed", "err", err)
 		return "template error: " + err.Error()
 	}
 	return sb.String()
-}
-
-func cropArt(raw string) (string, int) {
-	lines := strings.Split(strings.Trim(raw, "\n\r"), "\n")
-
-	minSpaces := -1
-	for _, line := range lines {
-		line = strings.TrimRight(line, "\r ")
-		if len(line) == 0 {
-			continue
-		}
-		leading := len(line) - len(strings.TrimLeft(line, " "))
-		if minSpaces == -1 || leading < minSpaces {
-			minSpaces = leading
-		}
-	}
-	if minSpaces == -1 {
-		minSpaces = 0
-	}
-
-	var cropped []string
-	artWidth := 0
-	for _, line := range lines {
-		line = strings.TrimRight(line, "\r ")
-		if len(line) >= minSpaces {
-			c := line[minSpaces:]
-			cropped = append(cropped, c)
-			if w := lipgloss.Width(c); w > artWidth {
-				artWidth = w
-			}
-		} else {
-			cropped = append(cropped, "")
-		}
-	}
-	for i, line := range cropped {
-		if w := lipgloss.Width(line); w < artWidth {
-			cropped[i] = line + strings.Repeat(" ", artWidth-w)
-		}
-	}
-	return strings.Join(cropped, "\n"), artWidth
 }

@@ -1,16 +1,19 @@
 package cfg
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"reflect"
 	"regexp"
+	"slices"
 
 	"charm.land/log/v2"
 
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/zenpaw-labs/skypaw/utils"
 )
@@ -25,44 +28,91 @@ var hexRe = regexp.MustCompile(`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
 type UnitSystem string
 
 const (
+	ClockAnalog  ClockType = "Analog"
+	ClockDigital ClockType = "Digital"
+	ClockNone    ClockType = "None"
+)
+
+type ClockType string
+
+const (
 	MaxHoursBefore = 24
 	MaxHoursAfter  = 48
 )
 
 type UserConfig struct {
-	UserCity                      string       `json:"city"`
-	OptionalLocationProvider      int          `json:"location_provider_id"`
-	Units                         UnitSystem   `json:"units"`
-	DiagramHoursBefore            int          `json:"diagram_hours_before"`
-	DiagramHoursAfter             int          `json:"diagram_hours_after"`
-	WindowsLocalLocationDetection bool         `json:"windows_local_location_detection"`
-	UseWeatherCache               bool         `json:"use_weather_cache"`
-	SingleLineOutput              bool         `json:"single_line_output"`
-	HideDiagram                   bool         `json:"hide_diagram"`
-	ShowHints                     bool         `json:"show_hints"`
-	ColorfulTUI                   bool         `json:"colorful_tui"`
-	BadWeatherNotification        bool         `json:"bad_weather_notification"`
-	BadWeatherLookahead           int          `json:"bad_weather_lookahead"`
-	Template                      []string     `json:"template"`
-	SingleLineTemplate            string       `json:"single_line_template"`
-	Colors                        ColorsConfig `json:"colors"`
-	AlwaysRunDebugger             bool         `json:"always_run_debugger"`
+	UserCity                      string            `json:"city"`
+	OptionalLocationProvider      int               `json:"location_provider_id"`
+	Units                         UnitSystem        `json:"units"`
+	DiagramHoursBefore            int               `json:"diagram_hours_before"`
+	DiagramHoursAfter             int               `json:"diagram_hours_after"`
+	WindowsLocalLocationDetection bool              `json:"windows_local_location_detection"`
+	UseWeatherCache               bool              `json:"use_weather_cache"`
+	SingleLineOutput              bool              `json:"single_line_output"`
+	HideDiagram                   bool              `json:"hide_diagram"`
+	HideSideText                  bool              `json:"hide_side_text"`
+	ShowHints                     bool              `json:"show_hints"`
+	ColorfulTUI                   bool              `json:"colorful_tui"`
+	BadWeatherNotification        bool              `json:"bad_weather_notification"`
+	BadWeatherLookahead           int               `json:"bad_weather_lookahead"`
+	BadWeatherTypes               []string          `json:"bad_weather_types"`
+	BadWeatherCooldown            int               `json:"bad_weather_cooldown"`
+	RefreshInterval               int               `json:"refresh_interval"`
+	RequestTimeout                int               `json:"request_timeout"`
+	WindUnit                      string            `json:"wind_unit"`
+	DiagramHeight                 int               `json:"diagram_height"`
+	DiagramWidth                  int               `json:"diagram_width"`
+	DiagramThresholds             []float64         `json:"diagram_thresholds"`
+	SideTextWidth                 int               `json:"side_text_width"`
+	Clock                         ClockType         `json:"clock"`
+	ClockDate                     bool              `json:"clock_date"`
+	ClockSeconds                  bool              `json:"clock_seconds"`
+	ClockSize                     int               `json:"clock_size"`
+	ClockNumbers                  bool              `json:"clock_numbers"`
+	ClockBigDigits                bool              `json:"clock_big_digits"`
+	ClockDepth                    bool              `json:"clock_depth"`
+	Calendar                      string            `json:"calendar"`
+	MonthNames                    []string          `json:"month_names"`
+	TimeFormat                    string            `json:"time_format"`
+	DateFormat                    string            `json:"date_format"`
+	TemplateLeft                  []string          `json:"template_left"`
+	TemplateRight                 []string          `json:"template_right"`
+	TemplateBottom                []string          `json:"template_bottom"`
+	SingleLineTemplate            string            `json:"single_line_template"`
+	WeatherNames                  map[string]string `json:"weather_names"`
+	Cat                           CatConfig         `json:"cat"`
+	Scene                         SceneConfig       `json:"scene"`
+	Animation                     AnimationConfig   `json:"animation"`
+	Keys                          KeysConfig        `json:"keys"`
+	Messages                      MessagesConfig    `json:"messages"`
+	Colors                        ColorsConfig      `json:"colors"`
+	AlwaysRunDebugger             bool              `json:"always_run_debugger"`
 }
 
-var DefaultTemplate = []string{
-	`{{printf "📍 %s" .Location | theme "location"}}`,
-	``,
-	`{{.Art}}`,
-	``,
-	`{{.Temp | theme "temp"}}`,
-	`{{.Condition | theme "weather"}}`,
-	`{{.WindDirection | theme "weather"}} {{.WindSpeed | theme "weather"}}`,
-	``,
+func DefaultTemplateLeft() []string {
+	return []string{
+		`{{printf "📍 %s" .Location | theme "location"}}`,
+		``,
+		`{{.Temp | theme "temp"}}`,
+		`{{.Condition | theme "weather"}}`,
+		`{{.WindDirection | theme "weather"}} {{.WindSpeed | theme "weather"}}`,
+	}
+}
+
+var rightBeforeClocks = []string{
 	`{{.TimeSec | theme "time"}}`,
-	`{{.DateLong | theme "date"}}{{if .Offline}}`,
-	`{{.OfflineNotice}}{{end}}{{if .Hints}}`,
-	``,
-	`{{.Hints}}{{end}}`,
+	`{{.DateLong | theme "date"}}`,
+}
+
+func DefaultTemplateRight() []string {
+	return []string{}
+}
+
+func DefaultTemplateBottom() []string {
+	return []string{
+		`{{if .Offline}}{{.OfflineNotice}}`,
+		`{{end}}{{.Hints}}`,
+	}
 }
 
 const DefaultSingleLineTemplate = `{{printf "📍 %s" .Location | theme "location"}}: {{.Temp | theme "temp"}}, {{.Condition | theme "weather"}}{{if .Offline}} {{"(offline)" | theme "offline"}}{{end}}`
@@ -77,9 +127,18 @@ func LoadConfig() UserConfig {
 		return cfg
 	}
 	data, _ := os.ReadFile(file)
-	json.Unmarshal(data, &cfg)
+	broken := json.Unmarshal(data, &cfg)
+	if broken != nil {
+		log.Error("Config has a mistake, some options are ignored", "err", broken, "copy", file+".bak")
+		os.WriteFile(file+".bak", data, 0644)
+	}
+	if !bytes.Contains(data, []byte(`"clock"`)) && slices.Equal(cfg.TemplateRight, rightBeforeClocks) {
+		cfg.TemplateRight = DefaultTemplateRight()
+	}
 	cfg.Validate()
-	SaveConfig(cfg)
+	if broken == nil {
+		SaveConfig(cfg)
+	}
 	log.Debug("Config loaded successfully.", "config", cfg)
 	return cfg
 }
@@ -93,19 +152,6 @@ func SaveConfig(cfg UserConfig) error {
 	os.MkdirAll(dir, 0755)
 	path := filepath.Join(dir, "config.json")
 	return os.WriteFile(path, data, 0644)
-}
-
-func (c UserConfig) ActiveTemplate() string {
-	if c.SingleLineOutput {
-		return c.SingleLineTemplate
-	}
-	return strings.Join(c.Template, "\n")
-}
-
-func (c UserConfig) DefaultActiveTemplate() string {
-	d := DefaultConfig()
-	d.SingleLineOutput = c.SingleLineOutput
-	return d.ActiveTemplate()
 }
 
 func (c UserConfig) FormatTemp(celsius float64) string {
@@ -131,6 +177,7 @@ func DefaultConfig() UserConfig {
 		OptionalLocationProvider:      3,
 		WindowsLocalLocationDetection: true,
 		HideDiagram:                   false,
+		HideSideText:                  false,
 		Units:                         Metric,
 		ShowHints:                     true,
 		ColorfulTUI:                   true,
@@ -140,8 +187,36 @@ func DefaultConfig() UserConfig {
 		SingleLineOutput:              false,
 		BadWeatherNotification:        true,
 		BadWeatherLookahead:           6,
+		BadWeatherTypes:               []string{"Thunderstorm", "Rain", "Snow", "Freezing_drizzle"},
+		BadWeatherCooldown:            3,
+		RefreshInterval:               30,
+		RequestTimeout:                10,
+		WindUnit:                      WindAuto,
+		DiagramHeight:                 3,
+		DiagramWidth:                  30,
+		DiagramThresholds:             []float64{0, 15, 25},
+		SideTextWidth:                 30,
 		Colors:                        DefaultColors(),
-		Template:                      DefaultTemplate,
+		Clock:                         ClockAnalog,
+		ClockDate:                     true,
+		ClockSeconds:                  false,
+		ClockSize:                     0,
+		ClockNumbers:                  true,
+		ClockBigDigits:                true,
+		ClockDepth:                    true,
+		Calendar:                      CalendarAuto,
+		MonthNames:                    []string{},
+		WeatherNames:                  map[string]string{},
+		Cat:                           DefaultCat(),
+		Scene:                         DefaultScene(),
+		Animation:                     DefaultAnimation(),
+		Keys:                          DefaultKeys(),
+		Messages:                      DefaultMessages(),
+		TimeFormat:                    "15:04",
+		DateFormat:                    "02.01.2006",
+		TemplateLeft:                  DefaultTemplateLeft(),
+		TemplateRight:                 DefaultTemplateRight(),
+		TemplateBottom:                DefaultTemplateBottom(),
 		SingleLineTemplate:            DefaultSingleLineTemplate,
 	}
 }
@@ -167,10 +242,58 @@ func (c *UserConfig) Validate() {
 		}
 	}
 
-	if len(c.Template) == 0 {
-		c.Template = DefaultTemplate
+	clocks := []ClockType{ClockAnalog, ClockDigital, ClockNone}
+	known := slices.IndexFunc(clocks, func(t ClockType) bool {
+		return strings.EqualFold(string(t), string(c.Clock))
+	})
+	if known >= 0 {
+		c.Clock = clocks[known]
+	} else {
+		log.Warn("Unknown clock, using default", "clock", c.Clock)
+		c.Clock = example.Clock
+	}
+	c.validateOptions(example)
+
+	if !isTimeLayout(c.TimeFormat) {
+		log.Warn("Invalid time format, using default", "format", c.TimeFormat)
+		c.TimeFormat = example.TimeFormat
+	}
+	if !isTimeLayout(c.DateFormat) {
+		log.Warn("Invalid date format, using default", "format", c.DateFormat)
+		c.DateFormat = example.DateFormat
+	}
+
+	if c.TemplateLeft == nil {
+		c.TemplateLeft = example.TemplateLeft
+	}
+	if c.TemplateRight == nil {
+		c.TemplateRight = example.TemplateRight
+	}
+	if c.TemplateBottom == nil {
+		c.TemplateBottom = example.TemplateBottom
 	}
 	if strings.TrimSpace(c.SingleLineTemplate) == "" {
 		c.SingleLineTemplate = DefaultSingleLineTemplate
 	}
+}
+
+func (c UserConfig) ClockFormat() string {
+	before, after, hasMinutes := strings.Cut(c.TimeFormat, "04")
+	t := time.Date(2001, 2, 3, 4, 5, 6, 0, time.UTC)
+	hasSeconds := t.Format(c.TimeFormat) != t.Add(time.Second).Format(c.TimeFormat)
+	if !c.ClockSeconds || hasSeconds || !hasMinutes {
+		return c.TimeFormat
+	}
+
+	separator := ":"
+	if strings.HasSuffix(before, ".") || strings.HasSuffix(before, "-") {
+		separator = before[len(before)-1:]
+	}
+	return before + "04" + separator + "05" + after
+}
+
+func isTimeLayout(layout string) bool {
+	a := time.Date(2001, 2, 3, 4, 5, 6, 0, time.UTC)
+	b := time.Date(2012, 11, 22, 19, 48, 57, 0, time.UTC)
+	return a.Format(layout) != b.Format(layout)
 }
