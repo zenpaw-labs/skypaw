@@ -7,7 +7,8 @@ Set WindowBarSize 44
 Set BorderRadius 0
 Set Margin 0
 
-Type@20ms "skypaw"
+Type "skypaw"
+Type ` -l "Los Angeles"`
 Enter
 Sleep 4s
 Screenshot demo/window.png
