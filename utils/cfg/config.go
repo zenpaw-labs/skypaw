@@ -259,10 +259,7 @@ func (c *UserConfig) Validate() {
 
 	c.Units = ParseUnitSystem(string(c.Units))
 
-	if c.OptionalLocationProvider != 1 && c.OptionalLocationProvider != 3 {
-		log.Warn("Unknown location provider, using default", "value", c.OptionalLocationProvider)
-		c.OptionalLocationProvider = example.OptionalLocationProvider
-	}
+	checkRange("location_provider_id", &c.OptionalLocationProvider, 1, 3, example.OptionalLocationProvider)
 	checkRange("diagram_hours_after", &c.DiagramHoursAfter, 0, MaxHoursAfter, example.DiagramHoursAfter)
 	checkRange("diagram_hours_before", &c.DiagramHoursBefore, 0, MaxHoursBefore, example.DiagramHoursBefore)
 

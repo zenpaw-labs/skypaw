@@ -13,6 +13,7 @@ Like any website, each service also sees your IP address.
 |---|---|---|
 | [ipinfo.io](https://ipinfo.io) | The city is not set, and provider `3` (default) is selected. | Only the request itself. The service finds an approximate location by your IP address. |
 | [ipwho.is](https://ipwho.is) | The city is not set, and provider `1` is selected. | Same as above. |
+| [GeoJS](https://geojs.io) | The city is not set, and provider `2` is selected (in versions after 2.0.0). | Same as above. |
 | [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api) | The city is set. | Name of the city. |
 | [Open-Meteo](https://open-meteo.com) | Always, and then on every weather update (every 30 seconds by default). | Latitude and longitude, temperature and wind units. |
 | [BigDataCloud](https://www.bigdatacloud.com) | Windows only, when the location detection of Windows is turned on. | Latitude and longitude, to find the name of the place. |
@@ -26,10 +27,10 @@ With `windows_local_location_detection`, skypaw asks Windows for your coordinate
 - Starting from version 2.0.0 it is **off** by default. If your config was created by an older version, the value saved there is kept.
 
 ### Version 1.1.0
-This version also has provider `2` (ip-api.com), which works over unencrypted HTTP. It is used only if you select it. Later versions don't have this provider.
+In this version provider `2` is ip-api.com, which works over unencrypted HTTP. It is used only if you select it. Version 2.0.0 doesn't have provider `2`, and in later versions it is GeoJS, which uses HTTPS.
 
 ### Policies of these services
-How long these services keep requests is described in their own policies: [ipinfo.io](https://ipinfo.io/privacy-policy), [ipwho.is](https://ipwhois.io/privacy), [Open-Meteo](https://open-meteo.com/en/terms), [BigDataCloud](https://www.bigdatacloud.com/privacy-and-cookie-policy), [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+How long these services keep requests is described in their own policies: [ipinfo.io](https://ipinfo.io/privacy-policy), [ipwho.is](https://ipwhois.io/privacy), [GeoJS](https://www.geojs.io/privacy/), [Open-Meteo](https://open-meteo.com/en/terms), [BigDataCloud](https://www.bigdatacloud.com/privacy-and-cookie-policy), [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## 💾 What is stored on your device
 Everything is stored in one folder. These files are not encrypted and are never uploaded by skypaw.

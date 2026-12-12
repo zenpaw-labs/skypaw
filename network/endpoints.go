@@ -7,6 +7,7 @@ const (
 	// Location detectors
 	DetectLocationByNetworkIpInfo string = "https://ipinfo.io/json"
 	DetectLocationByIpWho         string = "https://ipwho.is"
+	DetectLocationByGeoJS         string = "https://get.geojs.io/v1/ip/geo.json"
 	// For PowerShell only
 	ReverseGeocodingApi string = "https://api.bigdatacloud.net/data/"
 	// Links & autoupdater

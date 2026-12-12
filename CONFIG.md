@@ -9,7 +9,7 @@ Run `skypaw --config` to see where your config is. All options are optional: ski
 | Option | Default | Description |
 |---|---|---|
 | `city` | `""` | Static location, where we pick weather. Leave empty for autodetect. |
-| `location_provider_id` | `3` | `1` or `3`. See [here](#-location-providers). |
+| `location_provider_id` | `3` | `1`–`3`. See [here](#-location-providers). |
 | `windows_local_location_detection` | `false` | Windows only. Runs a PowerShell command to get coordinates from the system. It may be more precise, but loading takes longer. |
 | `units` | `Metric` | `Metric` or `Imperial` |
 | `wind_unit` | `Auto` | `km/h`, `m/s`, `mph` or `kn`. `Auto` picks `km/h` or `mph` according to `units`. |
@@ -166,7 +166,7 @@ Flags work only for the current run and don't change your config.
 | Flag | Option | Description |
 |---|---|---|
 | `-l`, `--location` | `city` | City to check weather for. `""` for autodetect. |
-| `-p`, `--provider` | `location_provider_id` | `1` or `3`. |
+| `-p`, `--provider` | `location_provider_id` | `1`–`3`. |
 | `-u`, `--units` | `units` | `metric` or `imperial` |
 | `-s`, `--single` | `single_line_output` | Prints one line and exits. |
 | `--hours-before` | `diagram_hours_before` | `0`–`24` |
@@ -187,6 +187,7 @@ Default provider: **IPInfo** (`location_provider_id: 3`)
 | Value | Provider |
 |---|---|
 | `1` | IpWho |
+| `2` | GeoJS |
 | `3` | IPInfo |
 
 See [PRIVACY.md](PRIVACY.md) to know what data is sent.

@@ -71,6 +71,41 @@ func (p IpWhoProvider) URL() string {
 	return network.DetectLocationByIpWho
 }
 
+type GeoJSProvider struct{}
+
+func (p GeoJSProvider) URL() string {
+	return network.DetectLocationByGeoJS
+}
+
+func (p GeoJSProvider) Parse(body []byte) (LocationInfo, error) {
+	var response struct {
+		Country   string      `json:"country"`
+		Region    string      `json:"region"`
+		City      string      `json:"city"`
+		Latitude  json.Number `json:"latitude"`
+		Longitude json.Number `json:"longitude"`
+	}
+
+	if err := json.Unmarshal(body, &response); err != nil {
+		return LocationInfo{}, err
+	}
+	lat, err := response.Latitude.Float64()
+	if err != nil {
+		return LocationInfo{}, err
+	}
+	lon, err := response.Longitude.Float64()
+	if err != nil {
+		return LocationInfo{}, err
+	}
+	return LocationInfo{
+		Latitude:  lat,
+		Longitude: lon,
+		City:      response.City,
+		Country:   response.Country,
+		Region:    response.Region,
+	}, nil
+}
+
 type IPInfoProvider struct{}
 
 func (p IPInfoProvider) Parse(body []byte) (LocationInfo, error) {
@@ -136,6 +171,8 @@ func LocationDetectByNetwork(config cfg.UserConfig) (LocationInfo, error) {
 	switch config.OptionalLocationProvider {
 	case 1:
 		provider = IpWhoProvider{}
+	case 2:
+		provider = GeoJSProvider{}
 	default:
 		provider = IPInfoProvider{}
 	}
