@@ -56,6 +56,9 @@ yay -S skypaw-bin
 ## ⚙️ Configuration
 See [CONFIG.md](CONFIG.md) for all available options.
 
+## 🔒 Privacy
+See [PRIVACY.md](PRIVACY.md) to know what data is sent and stored.
+
 ## 🛠 Development
 ### Build from sources
 Just for your platform use [this](#all-platforms). To build release binaries locally:

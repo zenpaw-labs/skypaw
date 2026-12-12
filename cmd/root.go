@@ -163,13 +163,15 @@ func checkFlags(cmd *cobra.Command) error {
 		value     int
 		low, high int
 	}{
-		{"provider", optionalProvider, 1, 3},
 		{"hours-before", hoursBefore, 0, cfg.MaxHoursBefore},
 		{"hours-after", hoursAfter, 0, cfg.MaxHoursAfter},
 	} {
 		if cmd.Flags().Changed(f.name) && (f.value < f.low || f.value > f.high) {
 			return fmt.Errorf("--%s must be between %d and %d", f.name, f.low, f.high)
 		}
+	}
+	if cmd.Flags().Changed("provider") && optionalProvider != 1 && optionalProvider != 3 {
+		return fmt.Errorf("--provider must be 1 or 3")
 	}
 	if !strings.EqualFold(units, "metric") && !strings.EqualFold(units, "imperial") {
 		return fmt.Errorf("--units must be metric or imperial")
@@ -181,7 +183,7 @@ func init() {
 	cobra.MousetrapHelpText = ""
 	// General, User Settings
 	rootCmd.Flags().StringVarP(&location, "location", "l", "", "location to check weather for.")
-	rootCmd.Flags().IntVarP(&optionalProvider, "provider", "p", -1, "select a location detector provider: enter 1 for ipwho, 2 for ipapi and 3 for ipinfo.")
+	rootCmd.Flags().IntVarP(&optionalProvider, "provider", "p", -1, "select a location detector provider: enter 1 for ipwho or 3 for ipinfo.")
 	rootCmd.Flags().StringVarP(&units, "units", "u", "metric", "measure units: metric or imperial")
 	rootCmd.Flags().BoolVarP(&singlelineoutput, "single", "s", false, "single line output")
 	rootCmd.Flags().IntVar(&hoursBefore, "hours-before", 2, "hours of past data on temperature graph")

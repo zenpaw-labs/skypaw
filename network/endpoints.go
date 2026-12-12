@@ -6,7 +6,6 @@ const (
 	WeatherEndpointApi   string = "https://api.open-meteo.com/v1/"
 	// Location detectors
 	DetectLocationByNetworkIpInfo string = "https://ipinfo.io/json"
-	DetectLocationByNetworkIpApi  string = "http://ip-api.com/json"
 	DetectLocationByIpWho         string = "https://ipwho.is"
 	// For PowerShell only
 	ReverseGeocodingApi string = "https://api.bigdatacloud.net/data/"

@@ -71,36 +71,6 @@ func (p IpWhoProvider) URL() string {
 	return network.DetectLocationByIpWho
 }
 
-type IPAPIProvider struct{}
-
-func (p IPAPIProvider) URL() string {
-	return network.DetectLocationByNetworkIpApi
-}
-
-func (p IPAPIProvider) Parse(body []byte) (LocationInfo, error) {
-	var response struct {
-		/*
-			Response from http://ip-api.com/json
-		*/
-		Country string  `json:"country"`
-		Region  string  `json:"region"`
-		City    string  `json:"city"`
-		Lat     float64 `json:"lat"`
-		Lon     float64 `json:"lon"`
-	}
-
-	if err := json.Unmarshal(body, &response); err != nil {
-		return LocationInfo{}, err
-	}
-	return LocationInfo{
-		Latitude:  response.Lat,
-		Longitude: response.Lon,
-		City:      response.City,
-		Country:   response.Country,
-		Region:    response.Region,
-	}, nil
-}
-
 type IPInfoProvider struct{}
 
 func (p IPInfoProvider) Parse(body []byte) (LocationInfo, error) {
@@ -166,12 +136,8 @@ func LocationDetectByNetwork(config cfg.UserConfig) (LocationInfo, error) {
 	switch config.OptionalLocationProvider {
 	case 1:
 		provider = IpWhoProvider{}
-	case 2:
-		provider = IPAPIProvider{}
-	case 3:
-		provider = IPInfoProvider{}
 	default:
-		provider = IpWhoProvider{}
+		provider = IPInfoProvider{}
 	}
 	return executeDetection(provider)
 }
