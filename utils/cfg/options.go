@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"charm.land/log/v2"
 )
 
@@ -31,15 +32,16 @@ const (
 var badWeatherTypes = []string{"Thunderstorm", "Rain", "Snow", "Freezing_drizzle", "Drizzle", "Fog"}
 
 type CatConfig struct {
-	Show            bool   `json:"show"`
-	Size            int    `json:"size"`
-	Fur             bool   `json:"fur"`
-	TailLength      int    `json:"tail_length"`
-	EarTwitch       bool   `json:"ear_twitch"`
-	Sleep           string `json:"sleep"`
-	SleepTransition int    `json:"sleep_transition"`
-	SleepFace       bool   `json:"sleep_face"`
-	Snore           bool   `json:"snore"`
+	Show            bool     `json:"show"`
+	Size            int      `json:"size"`
+	Fur             bool     `json:"fur"`
+	TailLength      int      `json:"tail_length"`
+	EarTwitch       bool     `json:"ear_twitch"`
+	Sleep           string   `json:"sleep"`
+	SleepTransition int      `json:"sleep_transition"`
+	SleepFace       bool     `json:"sleep_face"`
+	Snore           bool     `json:"snore"`
+	SnoreLetters    []string `json:"snore_letters"`
 }
 
 type SceneConfig struct {
@@ -75,6 +77,7 @@ type MessagesConfig struct {
 	HintRefresh       string `json:"hint_refresh"`
 	HintDiagram       string `json:"hint_diagram"`
 	HintHints         string `json:"hint_hints"`
+	HintSeparator     string `json:"hint_separator"`
 	LoadingLocation   string `json:"loading_location"`
 	LoadingWeather    string `json:"loading_weather"`
 	Updated           string `json:"updated"`
@@ -83,6 +86,15 @@ type MessagesConfig struct {
 	OfflineLastUpdate string `json:"offline_last_update"`
 	Offline           string `json:"offline"`
 	Timeout           string `json:"timeout"`
+	Error             string `json:"error"`
+	LocationError     string `json:"location_error"`
+	WeatherError      string `json:"weather_error"`
+	CityNotFound      string `json:"city_not_found"`
+	ServerError       string `json:"server_error"`
+	NoData            string `json:"no_data"`
+	TemplateError     string `json:"template_error"`
+	NotificationTitle string `json:"notification_title"`
+	NotificationText  string `json:"notification_text"`
 }
 
 func DefaultCat() CatConfig {
@@ -96,6 +108,7 @@ func DefaultCat() CatConfig {
 		SleepTransition: 5,
 		SleepFace:       true,
 		Snore:           true,
+		SnoreLetters:    []string{"z", "Z"},
 	}
 }
 
@@ -135,6 +148,7 @@ func DefaultMessages() MessagesConfig {
 		HintRefresh:       "refresh",
 		HintDiagram:       "diagram",
 		HintHints:         "hints",
+		HintSeparator:     " • ",
 		LoadingLocation:   "📍 Detecting location",
 		LoadingWeather:    "⛅ Fetching weather and forecast",
 		Updated:           "✓ Updated at",
@@ -143,6 +157,15 @@ func DefaultMessages() MessagesConfig {
 		OfflineLastUpdate: "Offline mode • Last update at",
 		Offline:           "You're offline.",
 		Timeout:           "Network timeout.",
+		Error:             "❌ Error:",
+		LocationError:     "Location error:",
+		WeatherError:      "Weather error:",
+		CityNotFound:      "City is not found:",
+		ServerError:       "Server answered",
+		NoData:            "Server returned no data",
+		TemplateError:     "Template error:",
+		NotificationTitle: "Bad Weather Notice",
+		NotificationText:  "{weather} is expected in {city} at {time}",
 	}
 }
 
@@ -174,12 +197,13 @@ func (c *UserConfig) validateOptions(example UserConfig) {
 		log.Warn("Three ascending numbers are expected, using default", "key", "diagram_thresholds", "value", c.DiagramThresholds)
 		c.DiagramThresholds = example.DiagramThresholds
 	}
-	if len(c.MonthNames) != 0 && len(c.MonthNames) != 12 {
-		log.Warn("12 names are expected, using default", "key", "month_names")
-		c.MonthNames = nil
-	}
-	if c.MonthNames == nil {
-		c.MonthNames = example.MonthNames
+	checkNames("month_names", &c.MonthNames, 12, 0, example.MonthNames)
+	checkNames("day_names", &c.DayNames, 7, 0, example.DayNames)
+	checkNames("wind_arrows", &c.WindArrows, 8, 0, example.WindArrows)
+	checkNames("clock_labels", &c.ClockLabels, 4, 4, example.ClockLabels)
+	checkNames("cat.snore_letters", &c.Cat.SnoreLetters, 2, 1, example.Cat.SnoreLetters)
+	if c.UnitNames == nil {
+		c.UnitNames = example.UnitNames
 	}
 	if c.WeatherNames == nil {
 		c.WeatherNames = example.WeatherNames
@@ -216,6 +240,18 @@ func (c *UserConfig) validateBadWeatherTypes(example UserConfig) {
 func checkRange(key string, value *int, low, high, fallback int) {
 	if *value < low || *value > high {
 		log.Warn("Value is out of range, using default", "key", key, "value", *value, "min", low, "max", high)
+		*value = fallback
+	}
+}
+
+func checkNames(key string, value *[]string, count, maxWidth int, fallback []string) {
+	if len(*value) == 0 {
+		*value = fallback
+		return
+	}
+	tooWide := func(s string) bool { return maxWidth > 0 && lipgloss.Width(s) > maxWidth }
+	if len(*value) != count || slices.ContainsFunc(*value, tooWide) {
+		log.Warn("Wrong list, using default", "key", key, "value", *value, "count", count)
 		*value = fallback
 	}
 }

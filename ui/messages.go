@@ -17,7 +17,8 @@ type ForecastMsg struct {
 }
 
 type ErrMsg struct {
-	Err error
+	Err   error
+	Stage int
 }
 
 type TickMsg time.Time

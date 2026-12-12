@@ -70,17 +70,22 @@ type UserConfig struct {
 	ClockSeconds                  bool              `json:"clock_seconds"`
 	ClockSize                     int               `json:"clock_size"`
 	ClockNumbers                  bool              `json:"clock_numbers"`
+	ClockLabels                   []string          `json:"clock_labels"`
 	ClockBigDigits                bool              `json:"clock_big_digits"`
 	ClockDepth                    bool              `json:"clock_depth"`
 	Calendar                      string            `json:"calendar"`
 	MonthNames                    []string          `json:"month_names"`
+	DayNames                      []string          `json:"day_names"`
 	TimeFormat                    string            `json:"time_format"`
 	DateFormat                    string            `json:"date_format"`
+	ShortTimeFormat               string            `json:"short_time_format"`
 	TemplateLeft                  []string          `json:"template_left"`
 	TemplateRight                 []string          `json:"template_right"`
 	TemplateBottom                []string          `json:"template_bottom"`
 	SingleLineTemplate            string            `json:"single_line_template"`
 	WeatherNames                  map[string]string `json:"weather_names"`
+	UnitNames                     map[string]string `json:"unit_names"`
+	WindArrows                    []string          `json:"wind_arrows"`
 	Cat                           CatConfig         `json:"cat"`
 	Scene                         SceneConfig       `json:"scene"`
 	Animation                     AnimationConfig   `json:"animation"`
@@ -130,8 +135,7 @@ func LoadConfig() UserConfig {
 	data, _ := os.ReadFile(file)
 	broken := json.Unmarshal(data, &cfg)
 	if broken != nil {
-		log.Error("Config has a mistake, some options are ignored", "err", broken, "copy", file+".bak")
-		os.WriteFile(file+".bak", data, 0644)
+		log.Error("Config has a mistake, some options are ignored", "err", broken)
 	}
 	if !bytes.Contains(data, []byte(`"clock"`)) && slices.Equal(cfg.TemplateRight, rightBeforeClocks) {
 		cfg.TemplateRight = DefaultTemplateRight()
@@ -226,11 +230,15 @@ func DefaultConfig() UserConfig {
 		ClockSeconds:                  false,
 		ClockSize:                     0,
 		ClockNumbers:                  true,
+		ClockLabels:                   []string{"12", "3", "6", "9"},
 		ClockBigDigits:                true,
 		ClockDepth:                    true,
 		Calendar:                      CalendarAuto,
 		MonthNames:                    []string{},
+		DayNames:                      []string{},
 		WeatherNames:                  map[string]string{},
+		UnitNames:                     map[string]string{},
+		WindArrows:                    []string{"↓", "↙", "←", "↖", "↑", "↗", "→", "↘"},
 		Cat:                           DefaultCat(),
 		Scene:                         DefaultScene(),
 		Animation:                     DefaultAnimation(),
@@ -238,6 +246,7 @@ func DefaultConfig() UserConfig {
 		Messages:                      DefaultMessages(),
 		TimeFormat:                    "15:04",
 		DateFormat:                    "02.01.2006",
+		ShortTimeFormat:               "15:04",
 		TemplateLeft:                  DefaultTemplateLeft(),
 		TemplateRight:                 DefaultTemplateRight(),
 		TemplateBottom:                DefaultTemplateBottom(),
@@ -282,6 +291,10 @@ func (c *UserConfig) Validate() {
 		log.Warn("Invalid time format, using default", "format", c.TimeFormat)
 		c.TimeFormat = example.TimeFormat
 	}
+	if !isTimeLayout(c.ShortTimeFormat) {
+		log.Warn("Invalid time format, using default", "format", c.ShortTimeFormat)
+		c.ShortTimeFormat = example.ShortTimeFormat
+	}
 	if !isTimeLayout(c.DateFormat) {
 		log.Warn("Invalid date format, using default", "format", c.DateFormat)
 		c.DateFormat = example.DateFormat
@@ -314,6 +327,54 @@ func (c UserConfig) ClockFormat() string {
 		separator = before[len(before)-1:]
 	}
 	return before + "04" + separator + "05" + after
+}
+
+var nameRe = regexp.MustCompile(`January|Monday|Jan[a-z]?|Mon[a-z]?`)
+
+func (c UserConfig) FormatDate(t time.Time, layout string) string {
+	var names []string
+	layout = nameRe.ReplaceAllStringFunc(layout, func(token string) string {
+		name := ""
+		switch token {
+		case "January", "Jan":
+			name = c.MonthName(t)
+		case "Monday", "Mon":
+			name = c.DayName(t)
+		default:
+			return token
+		}
+		if len(token) == 3 {
+			name = string([]rune(name)[:min(3, len([]rune(name)))])
+		}
+		names = append(names, name)
+		return "\x00"
+	})
+	out := t.Format(layout)
+	for _, name := range names {
+		out = strings.Replace(out, "\x00", name, 1)
+	}
+	return out
+}
+
+func (c UserConfig) MonthName(t time.Time) string {
+	if len(c.MonthNames) == 12 {
+		return c.MonthNames[t.Month()-1]
+	}
+	return t.Month().String()
+}
+
+func (c UserConfig) DayName(t time.Time) string {
+	if len(c.DayNames) == 7 {
+		return c.DayNames[(t.Weekday()+6)%7]
+	}
+	return t.Weekday().String()
+}
+
+func (c UserConfig) UnitName(unit string) string {
+	if name, ok := c.UnitNames[unit]; ok {
+		return name
+	}
+	return unit
 }
 
 func isTimeLayout(layout string) bool {

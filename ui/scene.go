@@ -392,7 +392,7 @@ func drawCat(c *canvas, center int, l sceneLayout, glow float64) {
 		tail.draw(c, line(sill))
 	}
 	if l.sleep == 1 && l.cat.Snore {
-		drawSnore(c, right, min(headTop-ears, bodyTop-1)-1, height/3, l.frame)
+		drawSnore(c, right, min(headTop-ears, bodyTop-1)-1, height/3, l.frame, l.cat.SnoreLetters)
 	}
 }
 
@@ -476,15 +476,15 @@ func drawFace(c *canvas, top, rows int, front, back func(row int) int, turned, g
 	}
 }
 
-func drawSnore(c *canvas, x, bottom, rows, frame int) {
+func drawSnore(c *canvas, x, bottom, rows, frame int, text []string) {
 	const letters, period = 3, 60
 	for i := 0; i < letters; i++ {
 		k := float64(mod(frame+i*period/letters, period)) / period
-		r := 'z'
+		letter := text[0]
 		if k > 0.4 {
-			r = 'Z'
+			letter = text[1]
 		}
-		c.set(x+int(k*float64(rows)*1.5), bottom-int(k*float64(rows)), r, shade(ColorMoon, 1-0.7*k))
+		c.text(x+int(k*float64(rows)*1.5), bottom-int(k*float64(rows)), colored(letter, shade(ColorMoon, 1-0.7*k)))
 	}
 }
 

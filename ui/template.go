@@ -130,33 +130,44 @@ func (m Model) outputData() OutputData {
 		if _, ok := m.cachedForecast(); ok {
 			source = m.Config.Messages.OfflineForecast
 		}
-		offlineNotice = fmt.Sprintf("%s %s", source, m.updatedAt.Format("15:04 (02.01.2006)"))
+		offlineNotice = fmt.Sprintf("%s %s", source, m.formatMoment(m.updatedAt))
 		if m.Config.ColorfulTUI {
 			offlineNotice = lipgloss.NewStyle().Foreground(ColorOfflineOrTimeout).Render(offlineNotice)
 		}
 	}
 
 	return OutputData{
-		City:      m.Location.City,
-		Region:    m.Location.Region,
-		Location:  loc,
-		Temp:      fmt.Sprintf("%.1f%s", t, unit),
-		TempValue: t,
-		Condition: weather.GetCurrentWeatherName(current.WeatherCode, m.Config.WeatherNames),
-		Sunrise:   firstTime(m.SunriseAndSunset.Daily.Sunrise),
-		Sunset:    firstTime(m.SunriseAndSunset.Daily.Sunset),
-		Time:      m.CurrentTime.Format(m.Config.TimeFormat),
-		TimeSec:   m.CurrentTime.Format("15:04:05"),
-		Date:      m.CurrentTime.Format(m.Config.DateFormat),
-		DateLong: fmt.Sprintf("%s, %s %d",
-			m.CurrentTime.Weekday(), m.CurrentTime.Month(), m.CurrentTime.Day()),
-		Weekday:       m.CurrentTime.Weekday().String(),
+		City:          m.Location.City,
+		Region:        m.Location.Region,
+		Location:      loc,
+		Temp:          fmt.Sprintf("%.1f%s", t, m.Config.UnitName(unit)),
+		TempValue:     t,
+		Condition:     weather.GetCurrentWeatherName(current.WeatherCode, m.Config.WeatherNames),
+		Sunrise:       m.shortTime(m.SunriseAndSunset.Daily.Sunrise),
+		Sunset:        m.shortTime(m.SunriseAndSunset.Daily.Sunset),
+		Time:          m.CurrentTime.Format(m.Config.TimeFormat),
+		TimeSec:       m.CurrentTime.Format("15:04:05"),
+		Date:          m.Config.FormatDate(m.CurrentTime, m.Config.DateFormat),
+		DateLong:      m.Config.FormatDate(m.CurrentTime, "Monday, January 2"),
+		Weekday:       m.Config.DayName(m.CurrentTime),
 		Offline:       m.isOfflineMode,
 		OfflineNotice: offlineNotice,
-		WindSpeed:     fmt.Sprintf("%.1f %s", wind, windUnit),
-		WindDirection: weather.WindArrow(float64(current.WindDirection10m)),
+		WindSpeed:     fmt.Sprintf("%.1f %s", wind, m.Config.UnitName(windUnit)),
+		WindDirection: m.Config.WindArrows[weather.WindIndex(float64(current.WindDirection10m))],
 		WindDegrees:   fmt.Sprintf("%d", current.WindDirection10m),
 	}
+}
+
+func (m Model) formatMoment(t time.Time) string {
+	return fmt.Sprintf("%s (%s)", t.Format(m.Config.TimeFormat), m.Config.FormatDate(t, m.Config.DateFormat))
+}
+
+func (m Model) shortTime(list []string) string {
+	t, err := time.Parse("15:04", firstTime(list))
+	if err != nil {
+		return ""
+	}
+	return t.Format(m.Config.ShortTimeFormat)
 }
 
 func convertWind(speed float64, c cfg.UserConfig) (float64, string) {
@@ -182,14 +193,14 @@ func firstTime(list []string) string {
 	return t.Format("15:04")
 }
 
-func execTemplate(tmpl *template.Template, data OutputData) string {
+func (m Model) execTemplate(tmpl *template.Template, data OutputData) string {
 	if tmpl == nil {
-		return "template error: see log"
+		return m.Config.Messages.TemplateError
 	}
 	var sb strings.Builder
 	if err := tmpl.Execute(&sb, data); err != nil {
 		log.Error("Template execute failed", "err", err)
-		return "template error: " + err.Error()
+		return m.Config.Messages.TemplateError + " " + err.Error()
 	}
 	return sb.String()
 }

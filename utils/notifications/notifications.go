@@ -1,8 +1,8 @@
 package notifications
 
 import (
-	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -50,8 +50,8 @@ func BadWeatherNotification(config cfg.UserConfig, wtr weather.HourlyWeatherResp
 			if shouldNotify(t, code, time.Duration(config.BadWeatherCooldown)*time.Hour) {
 				log.Debug("Bad Weather Notification", "weather_code", code)
 				err := beeep.Alert(
-					"Bad Weather Notice",
-					fmt.Sprintf("%s is expected in %s at %s", weather.GetCurrentWeatherName(code, config.WeatherNames), city, t.In(time.Local).Format("15:04")),
+					config.Messages.NotificationTitle,
+					notificationText(config, code, city, t.In(time.Local)),
 					"",
 				)
 				if err != nil {
@@ -63,6 +63,14 @@ func BadWeatherNotification(config cfg.UserConfig, wtr weather.HourlyWeatherResp
 			break
 		}
 	}
+}
+
+func notificationText(config cfg.UserConfig, code int, city string, t time.Time) string {
+	return strings.NewReplacer(
+		"{weather}", weather.GetCurrentWeatherName(code, config.WeatherNames),
+		"{city}", city,
+		"{time}", t.Format(config.ShortTimeFormat),
+	).Replace(config.Messages.NotificationText)
 }
 
 func isBadWeather(code int, types []string) bool {

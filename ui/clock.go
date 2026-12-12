@@ -5,6 +5,8 @@ import (
 	"math"
 	"strings"
 	"time"
+
+	"charm.land/lipgloss/v2"
 )
 
 var digits = map[rune][3]string{
@@ -169,7 +171,7 @@ func (d *dial) hand(turn, length float64, thick bool, col color.Color) {
 	}
 }
 
-func drawWallClock(c *canvas, cx, top, size int, now time.Time, seconds, numbers bool) {
+func drawWallClock(c *canvas, cx, top, size int, now time.Time, seconds bool, labels []string) {
 	for i := 0; i < size; i++ {
 		c.row(cx-size, cx+size, top+i, ' ', nil)
 	}
@@ -185,11 +187,11 @@ func drawWallClock(c *canvas, cx, top, size int, now time.Time, seconds, numbers
 		d.hand(float64(now.Second())/60, radius*0.7, false, ColorClockSecond)
 	}
 
-	if numbers && size >= 7 {
+	if len(labels) == 4 && size >= 7 {
 		marks := shade(ColorTime, 0.6)
-		c.text(cx-1, top+1, colored("12", marks))
-		c.set(cx, top+size-2, '6', marks)
-		c.set(cx-size+2, top+size/2, '9', marks)
-		c.set(cx+size-2, top+size/2, '3', marks)
+		c.text(cx-lipgloss.Width(labels[0])/2, top+1, colored(labels[0], marks))
+		c.text(cx+size-1-lipgloss.Width(labels[1]), top+size/2, colored(labels[1], marks))
+		c.text(cx-lipgloss.Width(labels[2])/2, top+size-2, colored(labels[2], marks))
+		c.text(cx-size+2, top+size/2, colored(labels[3], marks))
 	}
 }

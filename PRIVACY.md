@@ -42,7 +42,7 @@ Everything is stored in one folder. These files are not encrypted and are never 
 
 | File | What is inside | How long |
 |---|---|---|
-| `config.json`, `config.json.bak` | Your options, including the city if you set it. | Until you delete it. |
+| `config.json` | Your options, including the city if you set it. | Until you delete it. |
 | `last_weather_update.json` | The last location (city, region, country, coordinates) and its weather. | Replaced on every update. There is no history. The last one is kept until you delete it. |
 | `debugger` | Logs, which can include coordinates and the city. Created only with `--debugger` or `always_run_debugger`. | Until you delete them. |
 | `profiler` | CPU and memory profiles. The memory profile doesn't include your location. Created only with `--profiler`. | Until you delete them. |

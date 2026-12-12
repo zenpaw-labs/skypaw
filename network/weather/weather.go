@@ -1,7 +1,6 @@
 package weather
 
 import (
-	"errors"
 	"math"
 	"net/url"
 	"slices"
@@ -160,7 +159,7 @@ func GetForecast(location geocoding.LocationInfo, unitSystem cfg.UnitSystem) (Fo
 		return Forecast{}, err
 	}
 	if response.CurrentWeather.Time == "" || len(response.Hourly.Time) == 0 {
-		return Forecast{}, errors.New("server returned no weather")
+		return Forecast{}, network.ErrNoData
 	}
 
 	offset := time.Duration(response.UTCOffsetSeconds) * time.Second
@@ -200,7 +199,11 @@ func GetCurrentWeatherName(weatherCode int, custom map[string]string) string {
 	return weatherCodes[weatherCode]
 }
 
+func WindIndex(deg float64) int {
+	return int(math.Round(deg/45)) % 8
+}
+
 func WindArrow(deg float64) string {
 	arrows := []string{"↓", "↙", "←", "↖", "↑", "↗", "→", "↘"}
-	return arrows[int(math.Round(deg/45))%8]
+	return arrows[WindIndex(deg)]
 }

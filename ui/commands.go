@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"slices"
 	"time"
 
@@ -18,7 +17,7 @@ func FetchForecast(location geocoding.LocationInfo, units cfg.UnitSystem) tea.Cm
 	return func() tea.Msg {
 		f, err := weather.GetForecast(location, units)
 		if err != nil {
-			return ErrMsg{fmt.Errorf("weather error: %w", err)}
+			return ErrMsg{Err: err, Stage: LoadingWeather}
 		}
 		return ForecastMsg{Data: f, Location: location}
 	}
@@ -39,7 +38,7 @@ func FetchLocationByName(location string) tea.Cmd {
 	return func() tea.Msg {
 		l, err := geocoding.SearchLocation(location)
 		if err != nil {
-			return ErrMsg{fmt.Errorf("location error: %w", err)}
+			return ErrMsg{Err: err, Stage: LoadingLocation}
 		}
 		return GeocodingMsg{Data: l}
 	}
@@ -49,7 +48,7 @@ func FetchLocation(config cfg.UserConfig, winDetect bool) tea.Cmd {
 	return func() tea.Msg {
 		l, err := location_utils.GetLocation(config, winDetect)
 		if err != nil {
-			return ErrMsg{fmt.Errorf("location error: %w", err)}
+			return ErrMsg{Err: err, Stage: LoadingLocation}
 		}
 		return GeocodingMsg{l}
 	}

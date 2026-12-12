@@ -8,9 +8,9 @@ import (
 const calendarWidth = 13
 
 type calendar struct {
-	now    time.Time
-	months []string
-	big    bool
+	now   time.Time
+	month string
+	big   bool
 }
 
 func (p calendar) height() int {
@@ -20,11 +20,8 @@ func (p calendar) height() int {
 	return 3
 }
 
-func (p calendar) month(limit int) string {
-	name := []rune(p.now.Month().String())
-	if len(p.months) == 12 {
-		name = []rune(p.months[p.now.Month()-1])
-	}
+func (p calendar) monthName(limit int) string {
+	name := []rune(p.month)
 	return string(name[:min(len(name), limit)])
 }
 
@@ -55,11 +52,11 @@ func (p calendar) draw(c *canvas, x, top int) {
 	center(top, strconv.Itoa(p.now.Year()), 0.75)
 	day := strconv.Itoa(p.now.Day())
 	if !p.big {
-		center(top+1, day+" "+p.month(3), 1)
+		center(top+1, day+" "+p.monthName(3), 1)
 		return
 	}
 	for i, line := range bigText(day) {
 		center(top+1+i, line, 1)
 	}
-	center(bottom-1, p.month(calendarWidth-2), 0.75)
+	center(bottom-1, p.monthName(calendarWidth-2), 0.75)
 }

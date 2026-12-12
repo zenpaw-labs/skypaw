@@ -16,6 +16,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"charm.land/log/v2"
 	"github.com/guptarohit/asciigraph"
+	"github.com/zenpaw-labs/skypaw/network"
 	"github.com/zenpaw-labs/skypaw/network/geocoding"
 	"github.com/zenpaw-labs/skypaw/network/weather"
 	"github.com/zenpaw-labs/skypaw/utils/cfg"
@@ -53,6 +54,7 @@ type Model struct {
 	notice         string
 	noticeUntil    time.Time
 	Err            error
+	errStage       int
 	spinner        spinner.Model
 	frame          int
 	elapsed        time.Duration
@@ -213,26 +215,43 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		m.IsLoading = LoadingError
-		var netErr net.Error
-
-		if errors.As(msg.Err, &netErr) {
-			t := m.Config.Messages.Offline
-			if netErr.Timeout() {
-				t = m.Config.Messages.Timeout
-			}
-
-			if m.Config.ColorfulTUI {
-				t = lipgloss.NewStyle().Foreground(ColorOfflineOrTimeout).Render(t)
-			}
-			m.Err = fmt.Errorf("%s", t)
-		} else {
-			m.Err = msg.Err
-		}
-
-		log.Error(m.Err)
+		m.Err = msg.Err
+		m.errStage = msg.Stage
+		log.Error(m.errorText(), "err", msg.Err)
 		return m, nil
 	}
 	return m, nil
+}
+
+func (m Model) errorText() string {
+	texts := m.Config.Messages
+
+	var netErr net.Error
+	if errors.As(m.Err, &netErr) {
+		text := texts.Offline
+		if netErr.Timeout() {
+			text = texts.Timeout
+		}
+		if m.Config.ColorfulTUI {
+			text = lipgloss.NewStyle().Foreground(ColorOfflineOrTimeout).Render(text)
+		}
+		return text
+	}
+	if errors.Is(m.Err, geocoding.ErrNotFound) {
+		return texts.CityNotFound + " " + m.Config.UserCity
+	}
+
+	cause := m.Err.Error()
+	var status network.StatusError
+	if errors.As(m.Err, &status) {
+		cause = texts.ServerError + " " + status.Details
+	} else if errors.Is(m.Err, network.ErrNoData) {
+		cause = texts.NoData
+	}
+	if m.errStage == LoadingLocation {
+		return texts.LocationError + " " + cause
+	}
+	return texts.WeatherError + " " + cause
 }
 
 const noticeDuration = 4 * time.Second
@@ -325,7 +344,7 @@ func (m Model) hints() string {
 			parts = append(parts, strings.ToUpper(h.keys[0])+" "+h.label)
 		}
 	}
-	return strings.Join(parts, " • ")
+	return strings.Join(parts, labels.HintSeparator)
 }
 
 func (m Model) isDay() bool {
@@ -397,12 +416,9 @@ func (m Model) View() tea.View {
 
 func (m Model) renderFullScreen(loadingText map[int]string) string {
 	if m.IsLoading == LoadingError || m.Err != nil {
-		var content string
+		content := m.errorText()
 		if m.Config.ColorfulTUI {
-			s := lipgloss.NewStyle().Foreground(ColorError)
-			content = s.Render(m.Err.Error())
-		} else {
-			content = m.Err.Error()
+			content = lipgloss.NewStyle().Foreground(ColorError).Render(content)
 		}
 		return m.placeWithVersion(content)
 	}
@@ -455,7 +471,7 @@ func (m Model) renderScreen(status string) string {
 		if m.Config.HideSideText {
 			return ""
 		}
-		return block(tmpl, data, maxWidth, align)
+		return m.block(tmpl, data, maxWidth, align)
 	}
 	left := sideText(m.tmplLeft, leftWidth, align)
 
@@ -504,7 +520,7 @@ func (m Model) renderScreen(status string) string {
 			footerWidth = max(footerWidth, lipgloss.Width(text))
 		}
 	}
-	addFooter(block(m.tmplBottom, data, width-2, lipgloss.Center))
+	addFooter(m.block(m.tmplBottom, data, width-2, lipgloss.Center))
 	var right string
 	if narrow {
 		addFooter(left)
@@ -568,7 +584,7 @@ func (m Model) renderScreen(status string) string {
 			if style == cfg.CalendarNone || style == cfg.CalendarSmall && big || style == cfg.CalendarBig && !big {
 				continue
 			}
-			candidate := &calendar{now: m.CurrentTime, months: m.Config.MonthNames, big: big}
+			candidate := &calendar{now: m.CurrentTime, month: m.Config.MonthName(m.CurrentTime), big: big}
 			h := candidate.height()
 			if narrow || calendarWidth > leftWidth {
 				continue
@@ -651,7 +667,11 @@ func (m Model) renderScreen(status string) string {
 
 	y = columnTop
 	if clockSize > 0 {
-		drawWallClock(c, middle, y, clockSize, m.CurrentTime, m.Config.ClockSeconds, m.Config.ClockNumbers)
+		var labels []string
+		if m.Config.ClockNumbers {
+			labels = m.Config.ClockLabels
+		}
+		drawWallClock(c, middle, y, clockSize, m.CurrentTime, m.Config.ClockSeconds, labels)
 		y += clockSize
 		if page == nil && date != "" {
 			c.card(middle-lipgloss.Width(date)/2, y, date)
@@ -691,8 +711,8 @@ func (m Model) renderScreen(status string) string {
 	return c.render(m.Config.ColorfulTUI)
 }
 
-func block(tmpl *template.Template, data OutputData, maxWidth int, align lipgloss.Position) string {
-	text := strings.Trim(execTemplate(tmpl, data), "\r\n")
+func (m Model) block(tmpl *template.Template, data OutputData, maxWidth int, align lipgloss.Position) string {
+	text := strings.Trim(m.execTemplate(tmpl, data), "\r\n")
 	if strings.TrimSpace(text) == "" || maxWidth <= 0 {
 		return ""
 	}
@@ -740,7 +760,7 @@ func (m Model) renderHourlyTemperature() string {
 		idx := int(math.Round(v))
 		if idx >= 0 && idx < len(slicedTimes) {
 			if t, err := time.Parse("2006-01-02T15:04", slicedTimes[idx]); err == nil {
-				return t.Format("15:04")
+				return t.Format(m.Config.ShortTimeFormat)
 			}
 		}
 		return ""

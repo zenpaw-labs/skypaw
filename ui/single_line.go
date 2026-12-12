@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/zenpaw-labs/skypaw/utils/cfg"
@@ -19,8 +20,8 @@ func SingleLine(c cfg.UserConfig, version string) (string, error) {
 		}
 	}
 	if m.Err != nil {
-		return "", m.Err
+		return "", errors.New(m.errorText())
 	}
-	out := strings.ReplaceAll(execTemplate(m.tmplSingle, m.outputData()), "\r", "")
+	out := strings.ReplaceAll(m.execTemplate(m.tmplSingle, m.outputData()), "\r", "")
 	return strings.ReplaceAll(out, "\n", " "), nil
 }

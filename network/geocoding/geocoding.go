@@ -90,7 +90,7 @@ func (p IPInfoProvider) Parse(body []byte) (LocationInfo, error) {
 
 	l := strings.Split(response.LOC, ",")
 	if len(l) < 2 {
-		return LocationInfo{}, fmt.Errorf("invalid loc format: %s", response.LOC)
+		return LocationInfo{}, network.ErrNoData
 	}
 
 	lat, _ := strconv.ParseFloat(l[0], 64)
@@ -149,10 +149,10 @@ func executeDetection(provider LocationProvider) (LocationInfo, error) {
 	}
 	location, err := provider.Parse(b)
 	if err != nil {
-		return LocationInfo{}, err
+		return LocationInfo{}, fmt.Errorf("%w: %w", network.ErrNoData, err)
 	}
 	if location.Latitude == 0 && location.Longitude == 0 {
-		return LocationInfo{}, fmt.Errorf("%s did not return a location", provider.URL())
+		return LocationInfo{}, fmt.Errorf("%w: %s", network.ErrNoData, provider.URL())
 	}
 	return location, nil
 }

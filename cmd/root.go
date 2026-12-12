@@ -38,6 +38,8 @@ var (
 	singlelineoutput bool
 )
 
+var errorPrefix = cfg.DefaultMessages().Error
+
 var rootCmd = &cobra.Command{
 	Use:           "skypaw",
 	Short:         "skypaw is minimal cli-tool for displaying current weather.",
@@ -90,6 +92,7 @@ var rootCmd = &cobra.Command{
 			return nil
 		}
 		userCfg := InitConfig(cmd)
+		errorPrefix = userCfg.Messages.Error
 		network.SetTimeout(time.Duration(userCfg.RequestTimeout) * time.Second)
 
 		if debugger || userCfg.AlwaysRunDebugger {
@@ -123,7 +126,7 @@ var rootCmd = &cobra.Command{
 
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
-		lipgloss.Fprintln(os.Stderr, "❌ Error:", err)
+		lipgloss.Fprintln(os.Stderr, errorPrefix, err)
 		os.Exit(1)
 	}
 }

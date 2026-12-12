@@ -14,6 +14,8 @@ Run `skypaw --config` to see where your config is. All options are optional: ski
 | `units` | `Metric` | `Metric` or `Imperial` |
 | `wind_unit` | `Auto` | `km/h`, `m/s`, `mph` or `kn`. `Auto` picks `km/h` or `mph` according to `units`. |
 | `weather_names` | `{}` | Your own weather descriptions. [See here](#-weather-names). |
+| `unit_names` | `{}` | Your own names of units. [See here](#-units-and-wind). |
+| `wind_arrows` | `["↓", "↙", "←", "↖", "↑", "↗", "→", "↘"]` | 8 signs of the wind direction. [See here](#-units-and-wind). |
 | `refresh_interval` | `30` | Seconds between weather updates (10–86400). |
 | `request_timeout` | `10` | Seconds to wait for a response from the network or from the location detection of Windows (1–120). |
 | `use_weather_cache` | `true` | Saves the weather to disk. The saved forecast is shown right after the start, while the new one is loading. Without internet the chart and the current weather are taken from the saved hourly forecast. |
@@ -42,16 +44,19 @@ Run `skypaw --config` to see where your config is. All options are optional: ski
 
 | Option | Default | Description |
 |---|---|---|
-| `clock` | `Analog` | `Analog` is a classic clock on the wall, `Digital` is a clock on the windowsill, `None` hides the clock. |
+| `clock` | `Digital` | `Analog` is a classic clock on the wall, `Digital` is a clock on the windowsill, `None` hides the clock. |
 | `clock_seconds` | `false` | Shows seconds: a second hand on the classic clock, digits on the digital one. |
 | `clock_size` | `0` | Max height of the classic clock in rows (5–25). `0` picks it automatically. |
-| `clock_numbers` | `true` | Shows 12, 3, 6 and 9 on the classic clock. |
+| `clock_numbers` | `true` | Shows numbers on the classic clock. |
+| `clock_labels` | `["12", "3", "6", "9"]` | These numbers: top, right, bottom, left. Up to 4 characters each. |
 | `clock_big_digits` | `true` | Big digits on the digital clock, if there is enough space. |
 | `clock_depth` | `true` | Makes the digital clock three-dimensional. |
 | `clock_date` | `true` | Shows the date. Not used with `"clock": "None"`. |
 | `calendar` | `Auto` | Paper calendar with the date: `Big`, `Small` or `Auto` (the biggest one that fits). With `None`, or if it doesn't fit, the date is shown with the clock. |
-| `month_names` | `[]` | 12 names of months for the calendar. Empty for English. |
+| `month_names` | `[]` | 12 names of months for the calendar and dates. Empty for English. |
+| `day_names` | `[]` | 7 names of days, starting from Monday. Empty for English. |
 | `time_format` | `15:04` | Format of the time. [See here](#-time-and-date). |
+| `short_time_format` | `15:04` | Format of the time on the diagram, in notifications, and of the sunrise and the sunset. |
 | `date_format` | `02.01.2006` | Format of the date. [See here](#-time-and-date). |
 
 ### 📝 Text and output
@@ -86,7 +91,8 @@ These options are inside of `cat`:
 | `sleep` | `Auto` | `Auto`: sleeps at night, `Always` or `Never`. |
 | `sleep_transition` | `5` | Seconds to lie down or to get up (0–300). |
 | `sleep_face` | `true` | Shows the face of the sleeping cat. |
-| `snore` | `true` | `Z` letters above the sleeping cat. |
+| `snore` | `true` | Letters above the sleeping cat. |
+| `snore_letters` | `["z", "Z"]` | These letters: the near one and the far one. One character each. |
 
 ```json
 "cat": {
@@ -230,6 +236,8 @@ Default values:
 | `15:04:05` | `19:11:42` | | `2006-01-02` | `2026-11-18` |
 | `3:04 PM` | `7:11 PM` | | `Mon, Jan 2` | `Wed, Nov 18` |
 
+Names of months and days in dates are taken from `month_names` and `day_names`. Short names (`Jan`, `Mon`) are their first 3 letters.
+
 See all elements [here](https://pkg.go.dev/time#pkg-constants). Formats like `HH:mm` are not supported and are replaced with the default.
 
 ```json
@@ -281,23 +289,57 @@ Use a weather code as a key. Codes that are not in the list keep the default nam
 }
 ```
 
+### 🌬 Units and wind
+Units that can be renamed with `unit_names`: `°C`, `°F`, `km/h`, `m/s`, `mph`, `kn`. Only the name is changed, use `units` and `wind_unit` to change the unit itself.
+
+Signs in `wind_arrows` go clockwise and start from the north wind: N, NE, E, SE, S, SW, W, NW.
+
+```json
+"unit_names": {
+    "°C": " degrees",
+    "km/h": "kph"
+},
+"wind_arrows": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+```
+
 ### 💬 Messages
 These options are inside of `messages`. An empty hint (`""`) is not shown.
 
-| Option | Default |
-| --- | --- |
-| `hint_quit` | `quit` |
-| `hint_refresh` | `refresh` |
-| `hint_diagram` | `diagram` |
-| `hint_hints` | `hints` |
-| `loading_location` | `📍 Detecting location` |
-| `loading_weather` | `⛅ Fetching weather and forecast` |
-| `updated` | `✓ Updated at` |
-| `update_failed` | `✗ Update failed, showing saved forecast` |
-| `offline_forecast` | `Offline mode • Forecast from` |
-| `offline_last_update` | `Offline mode • Last update at` |
-| `offline` | `You're offline.` |
-| `timeout` | `Network timeout.` |
+| Option | Default | Where |
+| --- | --- | --- |
+| `hint_quit` | `quit` | Hints |
+| `hint_refresh` | `refresh` | Hints |
+| `hint_diagram` | `diagram` | Hints |
+| `hint_hints` | `hints` | Hints |
+| `hint_separator` | ` • ` | Between hints |
+| `loading_location` | `📍 Detecting location` | Loading and updating |
+| `loading_weather` | `⛅ Fetching weather and forecast` | Loading and updating |
+| `updated` | `✓ Updated at` | After an update, before the time |
+| `update_failed` | `✗ Update failed, showing saved forecast` | After a failed update |
+| `offline_forecast` | `Offline mode • Forecast from` | Offline, before the time of the saved forecast |
+| `offline_last_update` | `Offline mode • Last update at` | Offline, when the saved forecast is too old |
+| `offline` | `You're offline.` | No internet and no saved forecast |
+| `timeout` | `Network timeout.` | The network is too slow |
+| `error` | `❌ Error:` | Before an error in single line output |
+| `location_error` | `Location error:` | Before an error of location detection |
+| `weather_error` | `Weather error:` | Before an error of weather |
+| `city_not_found` | `City is not found:` | Before the name of an unknown city |
+| `server_error` | `Server answered` | Before the answer of a server |
+| `no_data` | `Server returned no data` | The answer has no data |
+| `template_error` | `Template error:` | Before an error in your template |
+| `notification_title` | `Bad Weather Notice` | Title of the notification |
+| `notification_text` | `{weather} is expected in {city} at {time}` | Text of the notification |
+
+In `notification_text` you can use `{weather}`, `{city}` and `{time}`. Put them in any order or remove them.
+
+```json
+"messages": {
+    "hint_separator": " | ",
+    "city_not_found": "No such city:",
+    "notification_title": "Take an umbrella!",
+    "notification_text": "{time}, {city}: {weather}"
+}
+```
 
 ### 🧩 Functions
 The following template functions are available:
@@ -489,6 +531,9 @@ No cat, no text, just the weather.
         "Jan", "Feb", "Mar", "Apr", "May", "Jun",
         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
     ],
+    "day_names": ["Moonday", "Tuesday", "Midweek", "Thursday", "Friday", "Caturday", "Sunday"],
+    "date_format": "Monday, 2 Jan",
+    "clock_labels": ["XII", "III", "VI", "IX"],
     "weather_names": {
         "0": "Sunny",
         "1": "Almost sunny",
@@ -509,5 +554,5 @@ No cat, no text, just the weather.
 
 ## 🚑 If something is wrong
 - If a value is incorrect, skypaw writes a warning and uses the default one.
-- If the file has a mistake in JSON (for example, a missing comma), skypaw writes an error and saves a copy of your config next to it as `config.json.bak`.
+- If the file has a mistake in JSON (for example, a missing comma), skypaw writes an error, starts with the default values and doesn't change the file until you fix it.
 - To reset everything, delete the config. It will be created again.
