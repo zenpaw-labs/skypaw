@@ -12,6 +12,8 @@ import (
 	"github.com/zenpaw-labs/skypaw/utils/cfg"
 )
 
+// TODO: Tray worker
+
 var (
 	// cooldown
 	state   notifyState
