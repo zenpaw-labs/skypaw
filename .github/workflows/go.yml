@@ -15,12 +15,12 @@ jobs:
         goarch: [amd64, arm64]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v7
         with:
-          go-version: '1.21'
+          go-version-file: go.mod
 
       - name: Build
         env:
@@ -35,7 +35,7 @@ jobs:
           go build -v -o release/$BINARY_NAME ./cmd/skypaw
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: skypaw-${{ matrix.goos }}-${{ matrix.goarch }}
           path: release/
