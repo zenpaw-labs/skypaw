@@ -8,7 +8,7 @@
 
 [![GitHub Downloads](https://img.shields.io/github/downloads/zenpaw-labs/skypaw/total)](https://github.com/zenpaw-labs/skypaw/releases)
 [![CI](https://github.com/zenpaw-labs/skypaw/actions/workflows/go.yml/badge.svg)](https://github.com/zenpaw-labs/skypaw/actions/workflows/go.yml)
-[![WinGet](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fmicrosoft%2Fwinget-pkgs%2Fcontents%2Fmanifests%2Fz%2FZenpaw%2FSkypaw&query=%24%5B-1%3A%5D.name&label=winget&prefix=v&color=blue)](https://github.com/microsoft/winget-pkgs/tree/master/manifests/z/Zenpaw/Skypaw)
+[![WinGet](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fmicrosoft%2Fwinget-pkgs%2Fcontents%2Fmanifests%2Fz%2FZenpawLabs%2FSkypaw&query=%24%5B-1%3A%5D.name&label=winget&prefix=v&color=blue)](https://github.com/microsoft/winget-pkgs/tree/master/manifests/z/Zenpaw/Skypaw)
 [![AUR](https://img.shields.io/aur/version/skypaw-bin)](https://aur.archlinux.org/packages/skypaw-bin)
 
 </div>
