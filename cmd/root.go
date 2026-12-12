@@ -36,7 +36,6 @@ var (
 	hoursAfter       int
 	hoursBefore      int
 	singlelineoutput bool
-	showVersion      bool
 )
 
 var rootCmd = &cobra.Command{
@@ -144,10 +143,6 @@ func InitConfig(cmd *cobra.Command) cfg.UserConfig {
 		userCfg.Units = cfg.ParseUnitSystem(units)
 	}
 
-	if cmd.Flags().Changed("show-version") {
-		userCfg.ShowVersion = showVersion
-	}
-
 	if cmd.Flags().Changed("single") {
 		userCfg.SingleLineOutput = singlelineoutput
 	}
@@ -189,7 +184,6 @@ func init() {
 	rootCmd.Flags().IntVarP(&optionalProvider, "provider", "p", -1, "select a location detector provider: enter 1 for ipwho, 2 for ipapi and 3 for ipinfo.")
 	rootCmd.Flags().StringVarP(&units, "units", "u", "metric", "measure units: metric or imperial")
 	rootCmd.Flags().BoolVarP(&singlelineoutput, "single", "s", false, "single line output")
-	rootCmd.Flags().BoolVar(&showVersion, "show-version", false, "shows the version in the corner of the main screen")
 	rootCmd.Flags().IntVar(&hoursBefore, "hours-before", 2, "hours of past data on temperature graph")
 	rootCmd.Flags().IntVar(&hoursAfter, "hours-after", 6, "hours of future data on temperature graph")
 

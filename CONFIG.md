@@ -165,7 +165,6 @@ Flags work only for the current run and don't change your config.
 | `-s`, `--single` | `single_line_output` | Prints one line and exits. |
 | `--hours-before` | `diagram_hours_before` | `0`–`24` |
 | `--hours-after` | `diagram_hours_after` | `0`–`48` |
-| `--show-version` | `show_version` | Shows the version on the main screen. |
 | `-v`, `--version` | | Prints the version and checks for updates. |
 | `-c`, `--config` | | Prints the path to the folder with your config. |
 | `-i`, `--install` | | Adds skypaw to your PATH. |
