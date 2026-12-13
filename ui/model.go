@@ -683,6 +683,8 @@ func (m Model) renderScreen(status string) string {
 		catHeight: catHeight,
 		code:      current.WeatherCode,
 		isDay:     m.isDay(),
+		moon:      moonPhase(m.CurrentTime),
+		southern:  m.Location.Latitude < 0,
 		frame:     m.frame,
 		sleep:     m.sleepPose(),
 		textures:  m.Config.ColorfulTUI,

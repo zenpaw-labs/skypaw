@@ -112,7 +112,7 @@ These options are inside of `scene`:
 | `sill_height` | `30` | Height of the windowsill in percent of the screen (15–60). |
 | `sill_texture` | `true` | Wood on the windowsill. |
 | `wallpaper` | `true` | Pattern on the wall. |
-| `sun`, `moon`, `stars` | `true` | What is in the clear sky. |
+| `sun`, `moon`, `stars` | `true` | What is in the clear sky. The moon shows its real phase. |
 | `clouds`, `fog` | `true` | Clouds and fog. |
 | `precipitation` | `100` | Amount of rain and snow in percent (0–200). `0` hides it. |
 | `lightning` | `true` | Flashes during a thunderstorm. Turn it off, if flickering is a problem for you. |

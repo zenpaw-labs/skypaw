@@ -177,6 +177,8 @@ type sceneLayout struct {
 
 	code     int
 	isDay    bool
+	moon     int
+	southern bool
 	frame    int
 	sleep    float64
 	textures bool
@@ -192,6 +194,7 @@ func catWidth(height int) int {
 
 func drawScene(c *canvas, l sceneLayout) {
 	weather := configuredSky(l.code, l.scene)
+	weather.moon, weather.southern, weather.colorful = l.moon, l.southern, l.textures
 	glow := 1.0
 	if weather.flash(l.frame) {
 		glow = 1.75

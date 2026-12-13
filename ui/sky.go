@@ -46,30 +46,11 @@ var (
 		},
 	}
 
-	bigMoon = []string{
-		`     __/|`,
-		`  _/  /`,
-		` /   /`,
-		`|   |`,
-		`|   |`,
-		` \   \`,
-		`  \_  \__`,
-		`    \__/`,
-	}
-
 	tree = []string{
 		`  /\`,
 		` /  \`,
 		`/____\`,
 		`  ||`,
-	}
-
-	moon = []string{
-		`  _/|`,
-		` / / `,
-		`| |  `,
-		` \ \_`,
-		`  \_/`,
 	}
 
 	cloudBig = []string{
@@ -112,6 +93,10 @@ type sky struct {
 	thunder bool
 	fall    []precipitation
 	scene   cfg.SceneConfig
+
+	moon     int
+	southern bool
+	colorful bool
 }
 
 func configuredSky(code int, scene cfg.SceneConfig) sky {
@@ -199,11 +184,7 @@ func (s *sky) draw(g *canvas, isDay bool, frame int, ground func(x int) int) {
 		}
 	}
 	if s.open && !isDay && s.scene.Moon {
-		shape := moon
-		if big {
-			shape = bigMoon
-		}
-		g.sprite(focus-len(shape[0])/2, 1, shape, ColorMoon)
+		drawMoon(g, focus, 1, s.moon, s.southern, big, s.colorful)
 	}
 	if s.open && isDay && s.scene.Sun {
 		frames := sunFrames
