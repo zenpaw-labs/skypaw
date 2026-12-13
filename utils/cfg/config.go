@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"reflect"
 	"regexp"
 	"slices"
@@ -42,6 +43,7 @@ const (
 
 type UserConfig struct {
 	UserCity                      string            `json:"city"`
+	PickedLocation                *PickedLocation   `json:"picked_location,omitempty"`
 	OptionalLocationProvider      int               `json:"location_provider_id"`
 	Units                         UnitSystem        `json:"units"`
 	DiagramHoursBefore            int               `json:"diagram_hours_before"`
@@ -258,6 +260,11 @@ func (c *UserConfig) Validate() {
 	example := DefaultConfig()
 
 	c.Units = ParseUnitSystem(string(c.Units))
+
+	if p := c.PickedLocation; p != nil && (c.UserCity == "" || p.City != c.UserCity || math.Abs(p.Latitude) > 90 || math.Abs(p.Longitude) > 180) {
+		log.Warn("Picked location doesn't match the city, ignoring it", "city", c.UserCity)
+		c.PickedLocation = nil
+	}
 
 	checkRange("location_provider_id", &c.OptionalLocationProvider, 1, 3, example.OptionalLocationProvider)
 	checkRange("diagram_hours_after", &c.DiagramHoursAfter, 0, MaxHoursAfter, example.DiagramHoursAfter)

@@ -15,7 +15,7 @@
 
 
 Lightweight weather CLI Tool written in Go.
-- 📍 Auto-detects your location (or set a static city)
+- 📍 Auto-detects your location (or press `L` to choose a city)
 - 📊 Temperature diagram for surrounding hours
 - 💾 Offline weather cache
 - 🎨 Colorful TUI with configurable output

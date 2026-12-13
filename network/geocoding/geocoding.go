@@ -195,6 +195,17 @@ func executeDetection(provider LocationProvider) (LocationInfo, error) {
 }
 
 func SearchLocation(name string) (LocationInfo, error) {
+	results, err := SearchLocations(name, 1)
+	if err != nil {
+		return LocationInfo{}, err
+	}
+	if len(results) == 0 {
+		return LocationInfo{}, fmt.Errorf("%w: %s", ErrNotFound, name)
+	}
+	return results[0], nil
+}
+
+func SearchLocations(name string, count int) ([]LocationInfo, error) {
 	/*
 		Request generated according to Geocoding API of OpenMeteo.
 		Docs of Geocoding API: https://open-meteo.com/en/docs/geocoding-api
@@ -205,14 +216,11 @@ func SearchLocation(name string) (LocationInfo, error) {
 
 	params := url.Values{}
 	params.Add("name", name)
-	params.Add("count", "1")
+	params.Add("count", strconv.Itoa(count))
 	fullUrl := network.GeocodingEndpointApi + "search?" + params.Encode()
 
 	if err := network.GetJSON(fullUrl, &geoData); err != nil {
-		return LocationInfo{}, err
+		return nil, err
 	}
-	if len(geoData.Results) == 0 {
-		return LocationInfo{}, fmt.Errorf("%w: %s", ErrNotFound, name)
-	}
-	return geoData.Results[0], nil
+	return geoData.Results, nil
 }

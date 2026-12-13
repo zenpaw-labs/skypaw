@@ -13,13 +13,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-func FetchForecast(location geocoding.LocationInfo, units cfg.UnitSystem) tea.Cmd {
+func FetchForecast(location geocoding.LocationInfo, units cfg.UnitSystem, generation int) tea.Cmd {
 	return func() tea.Msg {
 		f, err := weather.GetForecast(location, units)
 		if err != nil {
-			return ErrMsg{Err: err, Stage: LoadingWeather}
+			return ErrMsg{Err: err, Stage: LoadingWeather, Generation: generation}
 		}
-		return ForecastMsg{Data: f, Location: location}
+		return ForecastMsg{Data: f, Location: location, Generation: generation}
 	}
 }
 
@@ -34,23 +34,30 @@ func NotifyBadWeather(c cfg.UserConfig, h weather.HourlyWeatherResponse, city st
 	}
 }
 
-func FetchLocationByName(location string) tea.Cmd {
+func FetchLocationByName(location string, generation int) tea.Cmd {
 	return func() tea.Msg {
 		l, err := geocoding.SearchLocation(location)
 		if err != nil {
-			return ErrMsg{Err: err, Stage: LoadingLocation}
+			return ErrMsg{Err: err, Stage: LoadingLocation, Generation: generation}
 		}
-		return GeocodingMsg{Data: l}
+		return GeocodingMsg{Data: l, Generation: generation}
 	}
 }
 
-func FetchLocation(config cfg.UserConfig, winDetect bool) tea.Cmd {
+func FetchLocation(config cfg.UserConfig, winDetect bool, generation int) tea.Cmd {
 	return func() tea.Msg {
 		l, err := location_utils.GetLocation(config, winDetect)
 		if err != nil {
-			return ErrMsg{Err: err, Stage: LoadingLocation}
+			return ErrMsg{Err: err, Stage: LoadingLocation, Generation: generation}
 		}
-		return GeocodingMsg{l}
+		return GeocodingMsg{Data: l, Generation: generation}
+	}
+}
+
+func SearchLocations(query string, search int) tea.Cmd {
+	return func() tea.Msg {
+		results, err := geocoding.SearchLocations(query, pickerResults)
+		return pickerResultsMsg{search: search, results: results, err: err}
 	}
 }
 

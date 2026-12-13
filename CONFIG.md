@@ -8,7 +8,8 @@ Run `skypaw --config` to see where your config is. All options are optional: ski
 
 | Option | Default | Description |
 |---|---|---|
-| `city` | `""` | Static location, where we pick weather. Leave empty for autodetect. |
+| `city` | `""` | Static location, where we pick weather. Leave empty for autodetect. You can also choose it in the app with `L`. |
+| `picked_location` | | Exact place chosen with `L`. skypaw writes it itself and removes it when you change `city`. |
 | `location_provider_id` | `3` | `1`–`3`. See [here](#-location-providers). |
 | `windows_local_location_detection` | `false` | Windows only. Runs a PowerShell command to get coordinates from the system. It may be more precise, but loading takes longer. |
 | `units` | `Metric` | `Metric` or `Imperial` |
@@ -150,13 +151,15 @@ These options are inside of `keys`. Each action has a list of keys, the first on
 | `refresh` | `["r"]` | Updates the weather. |
 | `diagram` | `["s"]` | Shows or hides the diagram. |
 | `hints` | `["h"]` | Shows or hides the hints. |
+| `location` | `["l"]` | Opens the search of a location. The choice is saved to the config. |
 
 ```json
 "keys": {
     "quit": ["q", "esc"],
     "refresh": ["r", "f5"],
     "diagram": ["d"],
-    "hints": ["h", "?"]
+    "hints": ["h", "?"],
+    "location": ["l", "/"]
 }
 ```
 
@@ -312,6 +315,7 @@ These options are inside of `messages`. An empty hint (`""`) is not shown.
 | `hint_refresh` | `refresh` | Hints |
 | `hint_diagram` | `diagram` | Hints |
 | `hint_hints` | `hints` | Hints |
+| `hint_location` | `location` | Hints |
 | `hint_separator` | ` • ` | Between hints |
 | `loading_location` | `📍 Detecting location` | Loading and updating |
 | `loading_weather` | `⛅ Fetching weather and forecast` | Loading and updating |
@@ -328,6 +332,11 @@ These options are inside of `messages`. An empty hint (`""`) is not shown.
 | `server_error` | `Server answered` | Before the answer of a server |
 | `no_data` | `Server returned no data` | The answer has no data |
 | `template_error` | `Template error:` | Before an error in your template |
+| `picker_title` | `📍 Choose a location` | Title of the location search |
+| `picker_placeholder` | `Name of a city` | Empty field of the location search |
+| `picker_auto` | `Detect automatically` | Option of the location search while the field is empty |
+| `picker_searching` | `Searching...` | While the location search is waiting for an answer |
+| `picker_hint` | `↑/↓ select • Enter confirm • Esc cancel` | Keys of the location search |
 | `notification_title` | `Bad Weather Notice` | Title of the notification |
 | `notification_text` | `{weather} is expected in {city} at {time}` | Text of the notification |
 

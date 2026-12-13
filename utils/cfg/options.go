@@ -31,6 +31,14 @@ const (
 
 var badWeatherTypes = []string{"Thunderstorm", "Rain", "Snow", "Freezing_drizzle", "Drizzle", "Fog"}
 
+type PickedLocation struct {
+	City      string  `json:"name"`
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+	Country   string  `json:"country"`
+	Region    string  `json:"region"`
+}
+
 type CatConfig struct {
 	Show            bool     `json:"show"`
 	Size            int      `json:"size"`
@@ -66,10 +74,11 @@ type AnimationConfig struct {
 }
 
 type KeysConfig struct {
-	Quit    []string `json:"quit"`
-	Refresh []string `json:"refresh"`
-	Diagram []string `json:"diagram"`
-	Hints   []string `json:"hints"`
+	Quit     []string `json:"quit"`
+	Refresh  []string `json:"refresh"`
+	Diagram  []string `json:"diagram"`
+	Hints    []string `json:"hints"`
+	Location []string `json:"location"`
 }
 
 type MessagesConfig struct {
@@ -77,6 +86,7 @@ type MessagesConfig struct {
 	HintRefresh       string `json:"hint_refresh"`
 	HintDiagram       string `json:"hint_diagram"`
 	HintHints         string `json:"hint_hints"`
+	HintLocation      string `json:"hint_location"`
 	HintSeparator     string `json:"hint_separator"`
 	LoadingLocation   string `json:"loading_location"`
 	LoadingWeather    string `json:"loading_weather"`
@@ -93,6 +103,11 @@ type MessagesConfig struct {
 	ServerError       string `json:"server_error"`
 	NoData            string `json:"no_data"`
 	TemplateError     string `json:"template_error"`
+	PickerTitle       string `json:"picker_title"`
+	PickerPlaceholder string `json:"picker_placeholder"`
+	PickerAuto        string `json:"picker_auto"`
+	PickerSearching   string `json:"picker_searching"`
+	PickerHint        string `json:"picker_hint"`
 	NotificationTitle string `json:"notification_title"`
 	NotificationText  string `json:"notification_text"`
 }
@@ -135,10 +150,11 @@ func DefaultAnimation() AnimationConfig {
 
 func DefaultKeys() KeysConfig {
 	return KeysConfig{
-		Quit:    []string{"q"},
-		Refresh: []string{"r"},
-		Diagram: []string{"s"},
-		Hints:   []string{"h"},
+		Quit:     []string{"q"},
+		Refresh:  []string{"r"},
+		Diagram:  []string{"s"},
+		Hints:    []string{"h"},
+		Location: []string{"l"},
 	}
 }
 
@@ -148,6 +164,7 @@ func DefaultMessages() MessagesConfig {
 		HintRefresh:       "refresh",
 		HintDiagram:       "diagram",
 		HintHints:         "hints",
+		HintLocation:      "location",
 		HintSeparator:     " • ",
 		LoadingLocation:   "📍 Detecting location",
 		LoadingWeather:    "⛅ Fetching weather and forecast",
@@ -164,6 +181,11 @@ func DefaultMessages() MessagesConfig {
 		ServerError:       "Server answered",
 		NoData:            "Server returned no data",
 		TemplateError:     "Template error:",
+		PickerTitle:       "📍 Choose a location",
+		PickerPlaceholder: "Name of a city",
+		PickerAuto:        "Detect automatically",
+		PickerSearching:   "Searching...",
+		PickerHint:        "↑/↓ select • Enter confirm • Esc cancel",
 		NotificationTitle: "Bad Weather Notice",
 		NotificationText:  "{weather} is expected in {city} at {time}",
 	}
@@ -215,6 +237,7 @@ func (c *UserConfig) validateOptions(example UserConfig) {
 		{&c.Keys.Refresh, &example.Keys.Refresh},
 		{&c.Keys.Diagram, &example.Keys.Diagram},
 		{&c.Keys.Hints, &example.Keys.Hints},
+		{&c.Keys.Location, &example.Keys.Location},
 	}
 	for _, k := range keys {
 		if *k.value == nil {

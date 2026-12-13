@@ -16,6 +16,7 @@ require (
 )
 
 require (
+	github.com/atotto/clipboard v0.1.4 // indirect
 	github.com/bits-and-blooms/bitset v1.30.0 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
 )

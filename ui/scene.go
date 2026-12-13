@@ -79,9 +79,19 @@ func (c *canvas) text(x, y int, s string) {
 	}
 }
 
+func (c *canvas) continuation(x, y int) bool {
+	return x >= 0 && x < c.w && y >= 0 && y < c.h && c.cells[y*c.w+x].Width == 0
+}
+
 func (c *canvas) card(x, y int, s string) {
 	w, h := lipgloss.Size(s)
 	for i := y; i < y+h; i++ {
+		if c.continuation(x-1, i) {
+			c.set(x-2, i, ' ', nil)
+		}
+		if c.continuation(x+w+1, i) {
+			c.set(x+w+1, i, ' ', nil)
+		}
 		c.row(x-1, x+w, i, ' ', nil)
 	}
 	c.text(x, y, s)

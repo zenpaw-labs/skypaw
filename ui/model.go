@@ -22,8 +22,6 @@ import (
 	"github.com/zenpaw-labs/skypaw/utils/cfg"
 )
 
-//TODO: Interactive location picker
-
 const (
 	// Loading
 	LoadingError     = -1
@@ -49,6 +47,7 @@ type Model struct {
 	fromCache      bool
 	target         geocoding.LocationInfo
 	targetReady    bool
+	generation     int
 	updatedAt      time.Time
 	refreshing     int
 	notice         string
@@ -68,6 +67,8 @@ type Model struct {
 
 	// User config
 	Config cfg.UserConfig
+
+	picker locationPicker
 
 	// Other
 	Version string
@@ -94,6 +95,11 @@ func InitialModel(c cfg.UserConfig, version string) Model {
 		tmplRight:   loadBlock(c.TemplateRight, cfg.DefaultTemplateRight(), c.ColorfulTUI),
 		tmplBottom:  loadBlock(c.TemplateBottom, cfg.DefaultTemplateBottom(), c.ColorfulTUI),
 	}
+	if c.PickedLocation != nil {
+		m.target = geocoding.LocationInfo(*c.PickedLocation)
+		m.targetReady = true
+		m.IsLoading = LoadingWeather
+	}
 	m.startFromCache()
 	return m
 }
@@ -113,12 +119,18 @@ func (m Model) Init() tea.Cmd {
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case GeocodingMsg:
+		if msg.Generation != m.generation {
+			return m, nil
+		}
 		m.target = msg.Data
 		m.targetReady = true
 		cmd := m.startUpdate()
 		return m, cmd
 
 	case ForecastMsg:
+		if msg.Generation != m.generation {
+			return m, nil
+		}
 		m.Location = msg.Location
 		m.Weather = msg.Data.Current
 		m.Hourly = msg.Data.Hourly
@@ -173,6 +185,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
 		m.Height = msg.Height
+		m.resizePicker()
 		return m, nil
 
 	case tea.KeyMsg:
@@ -182,7 +195,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			})
 		}
 
-		if msg.String() == "ctrl+c" || pressed(m.Config.Keys.Quit) {
+		if msg.String() == "ctrl+c" {
+			return m, tea.Quit
+		}
+		if m.picker.open {
+			cmd := m.updatePicker(msg)
+			return m, cmd
+		}
+		if pressed(m.Config.Keys.Quit) {
 			return m, tea.Quit
 		}
 
@@ -206,9 +226,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if pressed(m.Config.Keys.Hints) {
 			m.Config.ShowHints = !m.Config.ShowHints
 			m.saveOption(func(c *cfg.UserConfig) { c.ShowHints = m.Config.ShowHints })
+			return m, nil
+		}
+
+		if pressed(m.Config.Keys.Location) {
+			cmd := m.openPicker()
+			return m, cmd
 		}
 
 	case ErrMsg:
+		if msg.Generation != m.generation {
+			return m, nil
+		}
 		if !m.updatedAt.IsZero() {
 			log.Debug("Update failed, using saved forecast", "err", msg.Err)
 			m.isOfflineMode = true
@@ -225,15 +254,25 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.errStage = msg.Stage
 		log.Error(m.errorText(), "err", msg.Err)
 		return m, nil
+
+	default:
+		if m.picker.open {
+			cmd := m.updatePicker(msg)
+			return m, cmd
+		}
 	}
 	return m, nil
 }
 
 func (m Model) errorText() string {
+	return m.describeError(m.Err, m.errStage)
+}
+
+func (m Model) describeError(err error, stage int) string {
 	texts := m.Config.Messages
 
 	var netErr net.Error
-	if errors.As(m.Err, &netErr) {
+	if errors.As(err, &netErr) {
 		text := texts.Offline
 		if netErr.Timeout() {
 			text = texts.Timeout
@@ -243,18 +282,18 @@ func (m Model) errorText() string {
 		}
 		return text
 	}
-	if errors.Is(m.Err, geocoding.ErrNotFound) {
+	if errors.Is(err, geocoding.ErrNotFound) {
 		return texts.CityNotFound + " " + m.Config.UserCity
 	}
 
-	cause := m.Err.Error()
+	cause := err.Error()
 	var status network.StatusError
-	if errors.As(m.Err, &status) {
+	if errors.As(err, &status) {
 		cause = texts.ServerError + " " + status.Details
-	} else if errors.Is(m.Err, network.ErrNoData) {
+	} else if errors.Is(err, network.ErrNoData) {
 		cause = texts.NoData
 	}
-	if m.errStage == LoadingLocation {
+	if stage == LoadingLocation {
 		return texts.LocationError + " " + cause
 	}
 	return texts.WeatherError + " " + cause
@@ -288,12 +327,12 @@ func (m *Model) startUpdate() tea.Cmd {
 	m.Err = nil
 
 	if m.targetReady {
-		return FetchForecast(m.target, m.Config.Units)
+		return FetchForecast(m.target, m.Config.Units, m.generation)
 	}
 	if m.Config.UserCity != "" {
-		return FetchLocationByName(m.Config.UserCity)
+		return FetchLocationByName(m.Config.UserCity, m.generation)
 	}
-	return FetchLocation(m.Config, m.Config.WindowsLocalLocationDetection)
+	return FetchLocation(m.Config, m.Config.WindowsLocalLocationDetection, m.generation)
 }
 
 func (m Model) saveOption(change func(*cfg.UserConfig)) {
@@ -306,7 +345,7 @@ func (m Model) saveCache() {
 	if !m.Config.UseWeatherCache {
 		return
 	}
-	err := weather.Save(m.Config.UserCity, m.Location, m.Weather, m.Hourly, m.SunriseAndSunset, m.Config.Units)
+	err := weather.Save(m.Config, m.Location, m.Weather, m.Hourly, m.SunriseAndSunset)
 	if err != nil {
 		log.Error("Failed to save weather cache", "err", err)
 	}
@@ -349,6 +388,7 @@ func (m Model) hints() string {
 	}{
 		{m.Config.Keys.Quit, labels.HintQuit},
 		{m.Config.Keys.Refresh, labels.HintRefresh},
+		{m.Config.Keys.Location, labels.HintLocation},
 		{m.Config.Keys.Diagram, labels.HintDiagram},
 		{m.Config.Keys.Hints, labels.HintHints},
 	}
@@ -429,6 +469,14 @@ func (m Model) View() tea.View {
 }
 
 func (m Model) renderFullScreen(loadingText map[int]string) string {
+	if m.picker.open {
+		background := m.placeWithVersion("")
+		if m.IsLoading == LoadingCompleted && m.Err == nil {
+			background = m.renderScreen(m.statusLine(loadingText))
+		}
+		return m.overlayPicker(background)
+	}
+
 	if m.IsLoading == LoadingError || m.Err != nil {
 		content := m.errorText()
 		if m.Config.ColorfulTUI {
@@ -944,7 +992,7 @@ func (m *Model) startFromCache() {
 		return
 	}
 	data, err := weather.Load(m.Config)
-	if err != nil || !data.IsFor(m.Config.UserCity) {
+	if err != nil || !data.IsFor(m.Config) {
 		return
 	}
 	if m.Config.UserCity != "" {
@@ -976,7 +1024,7 @@ func (m *Model) tryRestoreFromCache() bool {
 		log.Error("Failed to load weather cache", "err", err)
 		return false
 	}
-	if len(data.Hourly.Hourly.Time) == 0 || !data.IsUsableFor(m.Config.UserCity) {
+	if len(data.Hourly.Hourly.Time) == 0 || !data.IsUsableFor(m.Config) {
 		return false
 	}
 	m.showCache(data)

@@ -136,6 +136,7 @@ func InitConfig(cmd *cobra.Command) cfg.UserConfig {
 	ui.ApplyColors(userCfg.Colors)
 	if cmd.Flags().Changed("location") {
 		userCfg.UserCity = location
+		userCfg.PickedLocation = nil
 	}
 
 	if optionalProvider != -1 {

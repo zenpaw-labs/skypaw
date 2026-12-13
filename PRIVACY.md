@@ -1,6 +1,6 @@
 <h2 align="center">skypaw: Privacy Policy</h2>
 
-Last updated: December 12, 2026
+Last updated: December 13, 2026
 
 This policy applies to skypaw, the weather CLI/TUI tool by Zenpaw Labs, starting from version 1.1.0. Differences between versions are noted below.
 
@@ -14,7 +14,7 @@ Like any website, each service also sees your IP address.
 | [ipinfo.io](https://ipinfo.io) | The city is not set, and provider `3` (default) is selected. | Only the request itself. The service finds an approximate location by your IP address. |
 | [ipwho.is](https://ipwho.is) | The city is not set, and provider `1` is selected. | Same as above. |
 | [GeoJS](https://geojs.io) | The city is not set, and provider `2` is selected (in versions after 2.0.0). | Same as above. |
-| [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api) | The city is set. | Name of the city. |
+| [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api) | The city is set, or you search for a location in the app. | Name of the city, or the text you type in the search. |
 | [Open-Meteo](https://open-meteo.com) | Always, and then on every weather update (every 30 seconds by default). | Latitude and longitude, temperature and wind units. |
 | [BigDataCloud](https://www.bigdatacloud.com) | Windows only, when the location detection of Windows is turned on. | Latitude and longitude, to find the name of the place. |
 | [GitHub](https://github.com) | Only when you run `skypaw --version`. | Only the request itself, to check for a new version. |
@@ -43,7 +43,7 @@ Everything is stored in one folder. These files are not encrypted and are never 
 
 | File | What is inside | How long |
 |---|---|---|
-| `config.json` | Your options, including the city if you set it. | Until you delete it. |
+| `config.json` | Your options, including the city if you set it, and its region, country and coordinates if you chose it in the app. | Until you delete it. |
 | `last_weather_update.json` | The last location (city, region, country, coordinates) and its weather. | Replaced on every update. There is no history. The last one is kept until you delete it. |
 | `debugger` | Logs, which can include coordinates and the city. Created only with `--debugger` or `always_run_debugger`. | Until you delete them. |
 | `profiler` | CPU and memory profiles. The memory profile doesn't include your location. Created only with `--profiler`. | Until you delete them. |

@@ -2,6 +2,7 @@ package weather
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -39,31 +40,37 @@ func Load(cfg cfg.UserConfig) (*WeatherCache, error) {
 	return &cache, nil
 }
 
-func cacheQuery(city string) string {
-	if city == "" {
+func cacheQuery(config cfg.UserConfig) string {
+	if p := config.PickedLocation; p != nil {
+		return fmt.Sprintf("picked:%v,%v", p.Latitude, p.Longitude)
+	}
+	if config.UserCity == "" {
 		return "auto"
 	}
-	return "city:" + strings.ToLower(city)
+	return "city:" + strings.ToLower(config.UserCity)
 }
 
-func (c WeatherCache) IsFor(city string) bool {
-	return c.Query == cacheQuery(city)
+func (c WeatherCache) IsFor(config cfg.UserConfig) bool {
+	return c.Query == cacheQuery(config)
 }
 
-func (c WeatherCache) IsUsableFor(city string) bool {
-	return city == "" || c.IsFor(city) || strings.EqualFold(c.Location.City, city)
+func (c WeatherCache) IsUsableFor(config cfg.UserConfig) bool {
+	if config.PickedLocation != nil {
+		return c.IsFor(config)
+	}
+	return config.UserCity == "" || c.IsFor(config) || strings.EqualFold(c.Location.City, config.UserCity)
 }
 
-func Save(city string, l geocoding.LocationInfo, w WeatherResponse, h HourlyWeatherResponse, s SunriseAndSunsetResponse, u cfg.UnitSystem) error {
+func Save(config cfg.UserConfig, l geocoding.LocationInfo, w WeatherResponse, h HourlyWeatherResponse, s SunriseAndSunsetResponse) error {
 	path := utils.GetWeatherCacheDir()
 	cache := WeatherCache{
-		Query:         cacheQuery(city),
+		Query:         cacheQuery(config),
 		LastUpdatedAt: time.Now(),
 		Location:      l,
 		Weather:       w,
 		Hourly:        h,
 		SunriseSunset: s,
-		UnitSystem:    u,
+		UnitSystem:    config.Units,
 	}
 	data, err := json.Marshal(cache)
 	if err != nil {
