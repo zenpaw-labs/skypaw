@@ -21,9 +21,8 @@ func (p OpenMeteoProvider) URL(location geocoding.LocationInfo, unitSystem cfg.U
 		Docs of current weather API: https://open-meteo.com/en/docs#current_weather
 		Docs of Daily weather (including sunset & sunrise): https://open-meteo.com/en/docs#daily_weather_variables
 	*/
-	rq := []string{"temperature_2m", "is_day", "weather_code", "wind_speed_10m", "wind_direction_10m"}
-	// TODO: Pressure, Wind (with arrow of direction) speed, "feels like", humidityHourly.
-	h := []string{"temperature_2m", "weather_code", "wind_speed_10m", "wind_direction_10m"}
+	rq := []string{"temperature_2m", "is_day", "weather_code", "wind_speed_10m", "wind_direction_10m", "apparent_temperature", "relative_humidity_2m", "surface_pressure"}
+	h := []string{"temperature_2m", "weather_code", "wind_speed_10m", "wind_direction_10m", "apparent_temperature", "relative_humidity_2m", "surface_pressure"}
 	values := url.Values{}
 	values.Add("latitude", strconv.FormatFloat(location.Latitude, 'f', -1, 64))
 	values.Add("longitude", strconv.FormatFloat(location.Longitude, 'f', -1, 64))

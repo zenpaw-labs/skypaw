@@ -103,6 +103,15 @@ func convertUnits(cache *WeatherCache, currentSystem cfg.UnitSystem) {
 		cache.Hourly.Hourly.Temperature2m[i] = convert(temp)
 	}
 
+	if apparent := cache.Weather.CurrentWeather.ApparentTemperature; apparent != nil {
+		*apparent = convert(*apparent)
+	}
+	for _, apparent := range cache.Hourly.Hourly.ApparentTemperature {
+		if apparent != nil {
+			*apparent = convert(*apparent)
+		}
+	}
+
 	const kmInMile = 1.609344
 	windFactor := kmInMile
 	if toImperial {

@@ -214,12 +214,21 @@ Each block is a list of lines. Move lines between the blocks, remove them or add
 "template_bottom": []
 ```
 
+For example, to show the humidity and the pressure on the right:
+```json
+"template_right": [
+    "{{printf \"Humidity %s\" .Humidity | theme \"weather\"}}",
+    "{{printf \"Pressure %s\" .Pressure | theme \"weather\"}}"
+]
+```
+
 Default values:
 ```json
 "template_left": [
     "{{printf \"📍 %s\" .Location | theme \"location\"}}",
     "",
     "{{.Temp | theme \"temp\"}}",
+    "{{if .FeelsLike}}{{printf \"%s %s\" .FeelsLikeLabel .FeelsLike | theme \"temp\"}}{{end}}",
     "{{.Condition | theme \"weather\"}}",
     "{{.WindDirection | theme \"weather\"}} {{.WindSpeed | theme \"weather\"}}"
 ],
@@ -294,7 +303,7 @@ Use a weather code as a key. Codes that are not in the list keep the default nam
 ```
 
 ### 🌬 Units and wind
-Units that can be renamed with `unit_names`: `°C`, `°F`, `km/h`, `m/s`, `mph`, `kn`. Only the name is changed, use `units` and `wind_unit` to change the unit itself.
+Units that can be renamed with `unit_names`: `°C`, `°F`, `km/h`, `m/s`, `mph`, `kn`, `hPa`. Only the name is changed, use `units` and `wind_unit` to change the unit itself.
 
 Signs in `wind_arrows` go clockwise and start from the north wind: N, NE, E, SE, S, SW, W, NW.
 
@@ -332,6 +341,7 @@ These options are inside of `messages`. An empty hint (`""`) is not shown.
 | `server_error` | `Server answered` | Before the answer of a server |
 | `no_data` | `Server returned no data` | The answer has no data |
 | `template_error` | `Template error:` | Before an error in your template |
+| `feels_like` | `Feels like` | Before the apparent temperature |
 | `picker_title` | `📍 Choose a location` | Title of the location search |
 | `picker_placeholder` | `Name of a city` | Empty field of the location search |
 | `picker_auto` | `Detect automatically` | Option of the location search while the field is empty |
@@ -374,6 +384,11 @@ The following template functions are available:
 | `.Location` | Region, City | `England, London` |
 | `.Temp` | Temperature with unit | `19.1°C` |
 | `.TempValue` | Temperature as a number | `19.1` |
+| `.FeelsLike` | Apparent temperature with unit (empty if there is no data) | `17.4°C` |
+| `.FeelsLikeValue` | Apparent temperature as a number | `17.4` |
+| `.FeelsLikeLabel` | Text of `feels_like` from [messages](#-messages) | `Feels like` |
+| `.Humidity` | Relative humidity (empty if there is no data) | `81%` |
+| `.Pressure` | Air pressure at the surface (empty if there is no data) | `1012 hPa` |
 | `.Condition` | Weather description | `Partly Cloudy` |
 | `.Sunrise` | Sunrise | `06:15` |
 | `.Sunset` | Sunset | `19:11` |

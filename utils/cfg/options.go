@@ -103,6 +103,7 @@ type MessagesConfig struct {
 	ServerError       string `json:"server_error"`
 	NoData            string `json:"no_data"`
 	TemplateError     string `json:"template_error"`
+	FeelsLike         string `json:"feels_like"`
 	PickerTitle       string `json:"picker_title"`
 	PickerPlaceholder string `json:"picker_placeholder"`
 	PickerAuto        string `json:"picker_auto"`
@@ -181,6 +182,7 @@ func DefaultMessages() MessagesConfig {
 		ServerError:       "Server answered",
 		NoData:            "Server returned no data",
 		TemplateError:     "Template error:",
+		FeelsLike:         "Feels like",
 		PickerTitle:       "📍 Choose a location",
 		PickerPlaceholder: "Name of a city",
 		PickerAuto:        "Detect automatically",

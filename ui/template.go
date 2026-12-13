@@ -14,25 +14,30 @@ import (
 )
 
 type OutputData struct {
-	City          string
-	Region        string
-	Location      string
-	Temp          string
-	TempValue     float64
-	Condition     string
-	Sunrise       string
-	Sunset        string
-	WindSpeed     string
-	WindDirection string
-	WindDegrees   string
-	Time          string
-	TimeSec       string
-	Date          string
-	DateLong      string
-	Weekday       string
-	Offline       bool
-	OfflineNotice string
-	Hints         string
+	City           string
+	Region         string
+	Location       string
+	Temp           string
+	TempValue      float64
+	FeelsLike      string
+	FeelsLikeValue float64
+	FeelsLikeLabel string
+	Humidity       string
+	Pressure       string
+	Condition      string
+	Sunrise        string
+	Sunset         string
+	WindSpeed      string
+	WindDirection  string
+	WindDegrees    string
+	Time           string
+	TimeSec        string
+	Date           string
+	DateLong       string
+	Weekday        string
+	Offline        bool
+	OfflineNotice  string
+	Hints          string
 }
 
 func themeColor(name string) (color.Color, bool) {
@@ -136,25 +141,43 @@ func (m Model) outputData() OutputData {
 		}
 	}
 
+	var feelsLike, humidity, pressure string
+	var feelsLikeValue float64
+	if v := current.ApparentTemperature; v != nil {
+		feelsLikeValue = *v
+		feelsLike = fmt.Sprintf("%.1f%s", *v, m.Config.UnitName(unit))
+	}
+	if v := current.RelativeHumidity2m; v != nil {
+		humidity = fmt.Sprintf("%.0f%%", *v)
+	}
+	if v := current.SurfacePressure; v != nil {
+		pressure = fmt.Sprintf("%.0f %s", *v, m.Config.UnitName("hPa"))
+	}
+
 	return OutputData{
-		City:          m.Location.City,
-		Region:        m.Location.Region,
-		Location:      loc,
-		Temp:          fmt.Sprintf("%.1f%s", t, m.Config.UnitName(unit)),
-		TempValue:     t,
-		Condition:     weather.GetCurrentWeatherName(current.WeatherCode, m.Config.WeatherNames),
-		Sunrise:       m.shortTime(m.SunriseAndSunset.Daily.Sunrise),
-		Sunset:        m.shortTime(m.SunriseAndSunset.Daily.Sunset),
-		Time:          m.CurrentTime.Format(m.Config.TimeFormat),
-		TimeSec:       m.CurrentTime.Format("15:04:05"),
-		Date:          m.Config.FormatDate(m.CurrentTime, m.Config.DateFormat),
-		DateLong:      m.Config.FormatDate(m.CurrentTime, "Monday, January 2"),
-		Weekday:       m.Config.DayName(m.CurrentTime),
-		Offline:       m.isOfflineMode,
-		OfflineNotice: offlineNotice,
-		WindSpeed:     fmt.Sprintf("%.1f %s", wind, m.Config.UnitName(windUnit)),
-		WindDirection: m.Config.WindArrows[weather.WindIndex(float64(current.WindDirection10m))],
-		WindDegrees:   fmt.Sprintf("%d", current.WindDirection10m),
+		City:           m.Location.City,
+		Region:         m.Location.Region,
+		Location:       loc,
+		Temp:           fmt.Sprintf("%.1f%s", t, m.Config.UnitName(unit)),
+		TempValue:      t,
+		FeelsLike:      feelsLike,
+		FeelsLikeValue: feelsLikeValue,
+		FeelsLikeLabel: m.Config.Messages.FeelsLike,
+		Humidity:       humidity,
+		Pressure:       pressure,
+		Condition:      weather.GetCurrentWeatherName(current.WeatherCode, m.Config.WeatherNames),
+		Sunrise:        m.shortTime(m.SunriseAndSunset.Daily.Sunrise),
+		Sunset:         m.shortTime(m.SunriseAndSunset.Daily.Sunset),
+		Time:           m.CurrentTime.Format(m.Config.TimeFormat),
+		TimeSec:        m.CurrentTime.Format("15:04:05"),
+		Date:           m.Config.FormatDate(m.CurrentTime, m.Config.DateFormat),
+		DateLong:       m.Config.FormatDate(m.CurrentTime, "Monday, January 2"),
+		Weekday:        m.Config.DayName(m.CurrentTime),
+		Offline:        m.isOfflineMode,
+		OfflineNotice:  offlineNotice,
+		WindSpeed:      fmt.Sprintf("%.1f %s", wind, m.Config.UnitName(windUnit)),
+		WindDirection:  m.Config.WindArrows[weather.WindIndex(float64(current.WindDirection10m))],
+		WindDegrees:    fmt.Sprintf("%d", current.WindDirection10m),
 	}
 }
 

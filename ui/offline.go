@@ -19,6 +19,13 @@ func getLocalHourIndex(times []string, now time.Time) int {
 	return -1
 }
 
+func hourlyValue(values []*float64, i int) *float64 {
+	if i >= len(values) {
+		return nil
+	}
+	return values[i]
+}
+
 func (m Model) cachedForecast() (weather.CurrentWeather, bool) {
 	current := m.Weather.CurrentWeather
 	hourly := m.Hourly.Hourly
@@ -29,10 +36,18 @@ func (m Model) cachedForecast() (weather.CurrentWeather, bool) {
 	}
 
 	current.Temperature2m = hourly.Temperature2m[i]
+	current.ApparentTemperature = hourlyValue(hourly.ApparentTemperature, i)
+	current.RelativeHumidity2m = hourlyValue(hourly.RelativeHumidity2m, i)
+	current.SurfacePressure = hourlyValue(hourly.SurfacePressure, i)
 	if i+1 < len(hourly.Temperature2m) {
 		start, _ := time.ParseInLocation("2006-01-02T15:04", hourly.Time[i], time.Local)
 		part := m.CurrentTime.Sub(start).Hours()
 		current.Temperature2m += (hourly.Temperature2m[i+1] - hourly.Temperature2m[i]) * part
+		next := hourlyValue(hourly.ApparentTemperature, i+1)
+		if from := current.ApparentTemperature; from != nil && next != nil {
+			apparent := *from + (*next-*from)*part
+			current.ApparentTemperature = &apparent
+		}
 	}
 	if i < len(hourly.WeatherCode) {
 		current.WeatherCode = hourly.WeatherCode[i]

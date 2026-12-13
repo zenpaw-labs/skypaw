@@ -102,14 +102,10 @@ func DefaultTemplateLeft() []string {
 		`{{printf "📍 %s" .Location | theme "location"}}`,
 		``,
 		`{{.Temp | theme "temp"}}`,
+		`{{if .FeelsLike}}{{printf "%s %s" .FeelsLikeLabel .FeelsLike | theme "temp"}}{{end}}`,
 		`{{.Condition | theme "weather"}}`,
 		`{{.WindDirection | theme "weather"}} {{.WindSpeed | theme "weather"}}`,
 	}
-}
-
-var rightBeforeClocks = []string{
-	`{{.TimeSec | theme "time"}}`,
-	`{{.DateLong | theme "date"}}`,
 }
 
 func DefaultTemplateRight() []string {
@@ -138,9 +134,6 @@ func LoadConfig() UserConfig {
 	broken := json.Unmarshal(data, &cfg)
 	if broken != nil {
 		log.Error("Config has a mistake, some options are ignored", "err", broken)
-	}
-	if !bytes.Contains(data, []byte(`"clock"`)) && slices.Equal(cfg.TemplateRight, rightBeforeClocks) {
-		cfg.TemplateRight = DefaultTemplateRight()
 	}
 	cfg.Validate()
 	if broken == nil {

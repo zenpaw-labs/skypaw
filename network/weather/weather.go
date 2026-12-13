@@ -60,14 +60,17 @@ type WeatherResponse struct {
 }
 
 type CurrentWeather struct {
-	Time               string  `json:"time"`
-	Interval           int     `json:"interval"`
-	Temperature2m      float64 `json:"temperature_2m"`
-	WeatherCode        int     `json:"weather_code"`
-	WindSpeed10m       float64 `json:"wind_speed_10m"`
-	WindDirection10m   int     `json:"wind_direction_10m"`
-	IsDay              int     `json:"is_day"`
-	WindDirectionArrow string
+	Time                string   `json:"time"`
+	Interval            int      `json:"interval"`
+	Temperature2m       float64  `json:"temperature_2m"`
+	WeatherCode         int      `json:"weather_code"`
+	WindSpeed10m        float64  `json:"wind_speed_10m"`
+	WindDirection10m    int      `json:"wind_direction_10m"`
+	IsDay               int      `json:"is_day"`
+	ApparentTemperature *float64 `json:"apparent_temperature"`
+	RelativeHumidity2m  *float64 `json:"relative_humidity_2m"`
+	SurfacePressure     *float64 `json:"surface_pressure"`
+	WindDirectionArrow  string
 }
 
 type HourlyWeatherResponse struct {
@@ -76,11 +79,14 @@ type HourlyWeatherResponse struct {
 		Learn more: https://open-meteo.com/en/docs#hourly_weather_variables
 	*/
 	Hourly struct {
-		Time             []string  `json:"time"`
-		Temperature2m    []float64 `json:"temperature_2m"`
-		WeatherCode      []int     `json:"weather_code"`
-		WindSpeed10m     []float64 `json:"wind_speed_10m"`
-		WindDirection10m []int     `json:"wind_direction_10m"`
+		Time                []string   `json:"time"`
+		Temperature2m       []float64  `json:"temperature_2m"`
+		WeatherCode         []int      `json:"weather_code"`
+		WindSpeed10m        []float64  `json:"wind_speed_10m"`
+		WindDirection10m    []int      `json:"wind_direction_10m"`
+		ApparentTemperature []*float64 `json:"apparent_temperature"`
+		RelativeHumidity2m  []*float64 `json:"relative_humidity_2m"`
+		SurfacePressure     []*float64 `json:"surface_pressure"`
 	} `json:"hourly"`
 }
 
