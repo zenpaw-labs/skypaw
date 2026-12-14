@@ -211,6 +211,7 @@ func drawScene(c *canvas, l sceneLayout) {
 		drawWallpaper(c, glow)
 	}
 
+	weather.sun = (p.middle() - p.left + 1) / 2
 	glass := newCanvas(p.right-p.left-1, c.h)
 	weather.draw(glass, l.isDay, l.frame, func(x int) int {
 		return int(math.Round(p.at(l.sill, p.left+1+x)))

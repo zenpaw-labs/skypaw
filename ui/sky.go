@@ -29,18 +29,18 @@ var (
 		{
 			`      \    |    /      `,
 			`  \     .-----.     /  `,
-			`      /         \      `,
+			`       /       \       `,
 			`---   |         |   ---`,
-			`      \         /      `,
+			`       \       /       `,
 			`  /     '-----'     \  `,
 			`      /    |    \      `,
 		},
 		{
 			`     \     |     /     `,
 			`   \    .-----.    /   `,
-			`      /         \      `,
+			`       /       \       `,
 			` ---  |         |  --- `,
-			`      \         /      `,
+			`       \       /       `,
 			`   /    '-----'    \   `,
 			`     /     |     \     `,
 		},
@@ -94,6 +94,7 @@ type sky struct {
 	fall    []precipitation
 	scene   cfg.SceneConfig
 
+	sun      int
 	moon     int
 	southern bool
 	colorful bool
@@ -192,7 +193,7 @@ func (s *sky) draw(g *canvas, isDay bool, frame int, ground func(x int) int) {
 			frames = bigSunFrames
 		}
 		sun := frames[frame/8%len(frames)]
-		g.sprite(focus-len(sun[0])/2, 0, sun, ColorWeatherClear)
+		g.sprite(s.sun-len(sun[0])/2, 1, sun, ColorWeatherClear)
 	}
 	if s.scene.Landscape {
 		s.drawHills(g, isDay, ground)
