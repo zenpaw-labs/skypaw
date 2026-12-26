@@ -9,6 +9,7 @@ import (
 const (
 	minTreeRows = 4
 	minTreeHalf = 3
+	treeStand   = 2
 )
 
 var (
@@ -33,21 +34,26 @@ func newChristmasTree(c cfg.UserConfig, frame int) *christmasTree {
 	}
 }
 
-func (t *christmasTree) draw(c *canvas, from, to, top int, sill float64, base func(x int) int, glow float64) {
-	const stand, slope = 2, 0.6
-	rows := min(int(sill*0.62), base((from+to)/2)-top-stand) * t.size / 100
-	half := min(int(math.Round(float64(rows)*slope)), (to-from)/2)
+func (t *christmasTree) measure(from, to, top int, sill float64, base func(x int) int) (rows, half int, fits bool) {
+	const slope = 0.6
+	rows = min(int(sill*0.62), base((from+to)/2)-top-treeStand) * t.size / 100
+	half = min(int(math.Round(float64(rows)*slope)), (to-from)/2)
 	rows = min(rows, int(float64(half)/slope)+2)
-	if rows < minTreeRows || half < minTreeHalf {
+	return rows, half, rows >= minTreeRows && half >= minTreeHalf
+}
+
+func (t *christmasTree) draw(c *canvas, from, to, top int, sill float64, base func(x int) int, glow float64) {
+	rows, half, fits := t.measure(from, to, top, sill, base)
+	if !fits {
 		return
 	}
 	x := from + half + (to-from-2*half)*t.position/100
 	bottom := base(x)
-	crown := bottom - stand - rows + 1
+	crown := bottom - treeStand - rows + 1
 
 	t.drawStand(c, x, bottom, glow)
 	if t.gifts {
-		t.drawGifts(c, x, bottom, half, glow)
+		t.drawGifts(c, x, bottom, half, from-1, to+1, glow)
 	}
 	t.drawBranches(c, x, crown, rows, half, glow)
 	t.lights.draw(c, dotLit, dotUnlit)
@@ -63,13 +69,16 @@ func (t *christmasTree) drawStand(c *canvas, x, bottom int, glow float64) {
 	c.sprite(x-2, bottom, []string{`\___/`}, shade(ColorTreeStand, glow))
 }
 
-func (t *christmasTree) drawGifts(c *canvas, x, bottom, half int, glow float64) {
+func (t *christmasTree) drawGifts(c *canvas, x, bottom, half, from, to int, glow float64) {
 	gift := bigGift
 	if half < 8 {
 		gift = smallGift
 	}
 	width := len(gift[0])
 	for i, left := range [...]int{x - 3 - width, x + 4} {
+		if left < from || left+width-1 > to {
+			continue
+		}
 		y := bottom - len(gift) + 1
 		for row := range gift {
 			c.row(left, left+width-1, y+row, ' ', nil)

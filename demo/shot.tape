@@ -7,7 +7,7 @@ Set WindowBarSize 44
 Set BorderRadius 0
 Set Margin 0
 
-Type "skypaw"
+Type "go run ./cmd/skypaw"
 Type ` -l "Los Angeles"`
 Enter
 Sleep 4s

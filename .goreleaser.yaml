@@ -1,3 +1,5 @@
+version: 2
+
 project_name: skypaw
 
 before:
@@ -5,8 +7,10 @@ before:
     - go mod tidy
 
 builds:
-  - main: ./cmd/skypaw
-    binary: skypaw
+  - id: release
+    main: ./cmd/skypaw
+    binary: "bin/{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    no_unique_dist_dir: true
     goos:
       - linux
       - windows
@@ -14,18 +18,30 @@ builds:
     goarch:
       - amd64
       - arm64
-    ldflags:
+    ldflags: &ldflags
       - -w -s
-      - -X 'github.com/zenpaw-labs/skypaw/cmd.semVersion=v2.0.0'
+      - -X 'github.com/zenpaw-labs/skypaw/cmd.semVersion=v2.1.0'
+
+  - id: package
+    main: ./cmd/skypaw
+    binary: skypaw
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags: *ldflags
 
 archives:
-  - format: binary
+  - ids: [release]
+    formats: [binary]
     name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
 
 nfpms:
   - id: skypaw
+    ids: [package]
     package_name: skypaw
-    file_name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    file_name_template: "bin/{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
     maintainer: mykhailo <me@wxrldpaw.dev>
     description: Minimal weather CLI for the terminal
     homepage: https://github.com/zenpaw-labs/skypaw

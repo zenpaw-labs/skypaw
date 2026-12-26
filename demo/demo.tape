@@ -9,8 +9,7 @@ Set WindowBarSize 40
 Set BorderRadius 10
 Set MarginFill "#1e2327"
 
-Type@100ms "skypaw"
-Sleep 300ms
+Type@0ms "go run ./cmd/skypaw"
 
 Hide
 Type ` -l "Los Angeles"`

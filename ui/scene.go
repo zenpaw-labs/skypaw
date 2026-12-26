@@ -196,6 +196,10 @@ func catWidth(height int) int {
 	return int(math.Ceil(float64(height)*1.3)) + 6
 }
 
+func sleepLeft(center, height int) int {
+	return center - int(math.Ceil(float64(height)*0.74)) - 2
+}
+
 func drawScene(c *canvas, l sceneLayout) {
 	weather := configuredSky(l.code, l.scene, l.snow)
 	weather.moon, weather.southern, weather.colorful = l.moon, l.southern, l.textures
@@ -260,10 +264,18 @@ func drawScene(c *canvas, l sceneLayout) {
 		free = x + w + 1
 	}
 	if l.tree != nil {
-		l.tree.draw(c, free, min(catLeft, p.right)-1, cornice.row+1, l.sill, func(x int) int {
+		base := func(x int) int {
 			surface := int(math.Round(p.at(l.sill, x)))
 			return max(surface, min(surface+2, l.floor))
-		}, glow)
+		}
+		top, to := cornice.row+1, min(catLeft, p.right)-1
+		if l.cat.Sleep != cfg.SleepNever && l.catHeight >= minCatRows {
+			asleep := min(sleepLeft(center, l.catHeight), p.right) - 1
+			if _, _, fits := l.tree.measure(free, asleep, top, l.sill, base); fits {
+				to = asleep
+			}
+		}
+		l.tree.draw(c, free, to, top, l.sill, base, glow)
 	}
 	drawCat(c, center, l, glow)
 }
