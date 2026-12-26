@@ -14,7 +14,6 @@ import (
 	"github.com/zenpaw-labs/skypaw/network"
 	"github.com/zenpaw-labs/skypaw/utils"
 	"github.com/zenpaw-labs/skypaw/utils/cfg"
-	"github.com/zenpaw-labs/skypaw/utils/path_utils"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -30,7 +29,6 @@ var (
 	profiler         bool
 	debugger         bool
 	configLocation   bool
-	install          bool
 	location         string
 	units            string
 	hoursAfter       int
@@ -57,17 +55,6 @@ var rootCmd = &cobra.Command{
 			defer stop()
 		}
 
-		if install {
-			err := path_utils.AddToPath()
-			if err != nil {
-				return err
-			}
-			if utils.GetRuntimeOs() == "windows" {
-				fmt.Println("You may need to restart your PC or shell to apply changes.")
-			}
-			return nil
-		}
-
 		if configLocation {
 			path := utils.GetConfigDir()
 			fmt.Println(path)
@@ -79,7 +66,14 @@ var rootCmd = &cobra.Command{
 			if semVersion == "dev" {
 				return nil
 			}
-			updatesAvailable, newVersion, err := utils.IsUpdatesAvailable(semVersion)
+			var (
+				updatesAvailable bool
+				newVersion       string
+				err              error
+			)
+			withLoading("Checking for updates...", func() {
+				updatesAvailable, newVersion, err = utils.IsUpdatesAvailable(semVersion)
+			})
 			if err != nil {
 				return fmt.Errorf("An error occurred while checking for updates: %w", err)
 			}
@@ -193,7 +187,6 @@ func init() {
 
 	// Service flags
 	rootCmd.Flags().BoolVarP(&version, "version", "v", false, "displays current version of the app.")
-	rootCmd.Flags().BoolVarP(&install, "install", "i", false, "adding the app to your path directory to run everywhere.")
 	rootCmd.Flags().BoolVarP(&configLocation, "config", "c", false, "displays path to your config file.")
 
 	// Debug flags

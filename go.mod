@@ -5,7 +5,7 @@ go 1.26.0
 require (
 	github.com/guptarohit/asciigraph v0.10.0
 	github.com/spf13/cobra v1.10.2
-	golang.org/x/sys v0.51.0
+	golang.org/x/sys v0.51.0 // indirect
 )
 
 require charm.land/bubbles/v2 v2.2.2

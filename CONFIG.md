@@ -176,7 +176,6 @@ Flags work only for the current run and don't change your config.
 | `--hours-after` | `diagram_hours_after` | `0`–`48` |
 | `-v`, `--version` | | Prints the version and checks for updates. |
 | `-c`, `--config` | | Prints the path to the folder with your config. |
-| `-i`, `--install` | | Adds skypaw to your PATH. |
 | `-D`, `--debugger` | `always_run_debugger` | Writes a log file. |
 | `-P`, `--profiler` | | Writes CPU and memory profiles. |
 
