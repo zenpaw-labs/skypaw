@@ -3,6 +3,7 @@ package ui
 import (
 	"image/color"
 	"math"
+	"slices"
 
 	"github.com/zenpaw-labs/skypaw/utils/cfg"
 )
@@ -76,7 +77,12 @@ var (
 	}
 )
 
-const thunderPeriod = 45
+const (
+	thunderPeriod = 45
+	holidaySnow   = 73
+)
+
+var snowCodes = []int{71, 73, 75, 77, 85, 86}
 
 type precipitation struct {
 	glyphs  []rune
@@ -94,14 +100,20 @@ type sky struct {
 	fall    []precipitation
 	scene   cfg.SceneConfig
 
+	top      int
 	sun      int
 	moon     int
 	southern bool
 	colorful bool
 }
 
-func configuredSky(code int, scene cfg.SceneConfig) sky {
+func configuredSky(code int, scene cfg.SceneConfig, snow bool) sky {
 	s := skyFor(code)
+	if snow && !slices.Contains(snowCodes, code) {
+		s.fall = skyFor(holidaySnow).fall
+		s.clouds = max(s.clouds, 2)
+		s.thunder = false
+	}
 	s.scene = scene
 	s.fog = s.fog && scene.Fog
 	s.thunder = s.thunder && scene.Lightning
@@ -185,7 +197,7 @@ func (s *sky) draw(g *canvas, isDay bool, frame int, ground func(x int) int) {
 		}
 	}
 	if s.open && !isDay && s.scene.Moon {
-		drawMoon(g, focus, 1, s.moon, s.southern, big, s.colorful)
+		drawMoon(g, focus, 1+s.top, s.moon, s.southern, big, s.colorful)
 	}
 	if s.open && isDay && s.scene.Sun {
 		frames := sunFrames
@@ -193,7 +205,7 @@ func (s *sky) draw(g *canvas, isDay bool, frame int, ground func(x int) int) {
 			frames = bigSunFrames
 		}
 		sun := frames[frame/8%len(frames)]
-		g.sprite(s.sun-len(sun[0])/2, 1, sun, ColorWeatherClear)
+		g.sprite(s.sun-len(sun[0])/2, 1+s.top, sun, ColorWeatherClear)
 	}
 	if s.scene.Landscape {
 		s.drawHills(g, isDay, ground)
@@ -210,7 +222,7 @@ func (s *sky) draw(g *canvas, isDay bool, frame int, ground func(x int) int) {
 	}
 	if s.thunder && frame%thunderPeriod < 5 {
 		x := focus - 5 + int(noise(frame/thunderPeriod, 7)%7)
-		g.sprite(x, 3, bolt, shade(ColorWeatherThunderstorm, 1.5))
+		g.sprite(x, 3+s.top, bolt, shade(ColorWeatherThunderstorm, 1.5))
 	}
 	s.drawClouds(g, frame)
 }
@@ -328,7 +340,7 @@ func (s *sky) drawClouds(g *canvas, frame int) {
 			shape, y, k = cloudSmall, i%3, 0.7
 		}
 		x := (i*loop/s.clouds+frame/6)%loop - margin
-		g.sprite(x, y, shape, shade(col, k))
+		g.sprite(x, y+s.top, shape, shade(col, k))
 	}
 }
 

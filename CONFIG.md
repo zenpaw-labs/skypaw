@@ -112,6 +112,7 @@ These options are inside of `scene`:
 | `sill_height` | `30` | Height of the windowsill in percent of the screen (15–60). |
 | `sill_texture` | `true` | Wood on the windowsill. |
 | `wallpaper` | `true` | Pattern on the wall. |
+| `cornice` | `true` | Cornice above the window. It is always shown, when the garland is on it. |
 | `sun`, `moon`, `stars` | `true` | What is in the clear sky. The moon shows its real phase. |
 | `clouds`, `fog` | `true` | Clouds and fog. |
 | `precipitation` | `100` | Amount of rain and snow in percent (0–200). `0` hides it. |
@@ -125,6 +126,84 @@ These options are inside of `scene`:
     "lightning": false
 }
 ```
+
+### 🎅 Holidays
+These options are inside of `holidays`:
+
+| Option | Default | Description |
+|---|---|---|
+| `enabled` | `true` | `false` turns off the garland, the tree and the snow at once, even with `Always`. |
+| `from`, `to` | `01-12`, `14-01` | First and last day of the holidays: a day, then a month. The garland, the tree and the snow with `Auto` are shown on these days. |
+| `snow` | `Auto` | Snow outside of the window in any weather: `Auto` during the holidays, `Always` or `Never`. The text still shows the real weather. The amount is `precipitation` of `scene`. |
+
+```json
+"holidays": {
+    "from": "20-12",
+    "to": "07-01",
+    "snow": "Never"
+}
+```
+
+### 💡 Garland
+These options are inside of `garland`, together with [the lights](#-lights):
+
+| Option | Default | Description |
+|---|---|---|
+| `show` | `Auto` | `Auto` during the holidays, `Always` or `Never`. |
+| `place` | `Cornice` | `Cornice` puts it on the cornice above the window, `Cat` winds it around the cat. Without the cat it is on the cornice. |
+| `style` | `Lamps` | Look of the garland on the cornice. `Lamps`: a wire with long bulbs around the cornice, `Icicles`: strings of small lights, `Fir`: a fir branch with lights. |
+
+The color of the wire and of the fir branch is `garland_wire` in [`colors`](#-colors). The garland on the cornice needs a terminal with at least 12 rows.
+
+Warm white garland on the cat:
+```json
+"garland": {
+    "place": "Cat",
+    "animation": "Fade",
+    "colors": ["#FFC97A"]
+}
+```
+
+### 🎄 Christmas tree
+These options are inside of `tree`, together with [the lights](#-lights). The tree stands on the windowsill between the clock and the cat, if there is enough space.
+
+| Option | Default | Description |
+|---|---|---|
+| `show` | `Auto` | `Auto` during the holidays, `Always` or `Never`. |
+| `size` | `100` | Size in percent of the biggest one that fits (30–100). |
+| `position` | `50` | Place between the clock (`0`) and the cat (`100`). |
+| `star` | `true` | Star on the top. |
+| `gifts` | `true` | Gifts under the tree. |
+
+```json
+"tree": {
+    "size": 70,
+    "gifts": false,
+    "animation": "Twinkle"
+}
+```
+
+### ✨ Lights
+`garland` and `tree` have the same options of lights, each one has its own values:
+
+| Option | Default | Description |
+|---|---|---|
+| `animation` | `Combo` | How they shine, see below. |
+| `speed` | `100` | Speed in percent (10–400). `speed` of `animation` affects them too. |
+| `density` | `100` | Amount of bulbs in percent (50–200). |
+| `glow` | `true` | Bulbs color everything around them. |
+| `colors` | `["#FF3B30", "#FFC61A", "#2FD158", "#2E8BFF", "#FF4FD8"]` | Colors of the bulbs, one after another. Any number of them. |
+
+| `animation` | Description |
+|---|---|
+| `Combo` | All the modes below, 12 seconds each. |
+| `Waves` | Waves of light run along the wire. |
+| `Twinkle` | Random bulbs go out and light up again. |
+| `Sequential` | Colors light up one by one. |
+| `Glow` | The same, but smoothly. |
+| `Chase` | Running lights. |
+| `Fade` | All the bulbs slowly go out and light up together. |
+| `Steady` | Always on. Choose it, if flickering is a problem for you. |
 
 ### 🎞️ Animation
 These options are inside of `animation`:
@@ -174,6 +253,7 @@ Flags work only for the current run and don't change your config.
 | `-s`, `--single` | `single_line_output` | Prints one line and exits. |
 | `--hours-before` | `diagram_hours_before` | `0`–`24` |
 | `--hours-after` | `diagram_hours_after` | `0`–`48` |
+| `--no-garland` | `garland.show` | Hides the garland. |
 | `-v`, `--version` | | Prints the version and checks for updates. |
 | `-c`, `--config` | | Prints the path to the folder with your config. |
 | `-D`, `--debugger` | `always_run_debugger` | Writes a log file. |
@@ -423,6 +503,11 @@ You can customize the colors used in the TUI. Default values are provided below:
 | `moon` | `#F5F3CE` ![](https://placehold.co/16x16/F5F3CE/F5F3CE.png) | Moon, stars and snoring |
 | `sill` | `#A67B5B` ![](https://placehold.co/16x16/A67B5B/A67B5B.png) | Windowsill |
 | `wallpaper` | `#A67B5B` ![](https://placehold.co/16x16/A67B5B/A67B5B.png) | Wallpaper |
+| `cornice` | `#A67B5B` ![](https://placehold.co/16x16/A67B5B/A67B5B.png) | Cornice |
+| `garland_wire` | `#3E8E5A` ![](https://placehold.co/16x16/3E8E5A/3E8E5A.png) | Wire and fir branch of the garland. Colors of the bulbs are [here](#-lights). |
+| `tree` | `#3FA35B` ![](https://placehold.co/16x16/3FA35B/3FA35B.png) | Christmas tree |
+| `tree_star` | `#FFD700` ![](https://placehold.co/16x16/FFD700/FFD700.png) | Star on the tree |
+| `tree_stand` | `#A67B5B` ![](https://placehold.co/16x16/A67B5B/A67B5B.png) | Trunk and pot of the tree |
 | `land` | `#609654` ![](https://placehold.co/16x16/609654/609654.png) | Hills and trees without snow |
 | `clock` | `#A67B5B` ![](https://placehold.co/16x16/A67B5B/A67B5B.png) | Body of the clock |
 | `clock_hour` | `#FFD700` ![](https://placehold.co/16x16/FFD700/FFD700.png) | Hour hand |

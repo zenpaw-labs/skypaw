@@ -185,7 +185,11 @@ type sceneLayout struct {
 	cat      cfg.CatConfig
 	scene    cfg.SceneConfig
 
-	desk *deskClock
+	snow    bool
+	floor   int
+	desk    *deskClock
+	garland *garland
+	tree    *christmasTree
 }
 
 func catWidth(height int) int {
@@ -193,7 +197,7 @@ func catWidth(height int) int {
 }
 
 func drawScene(c *canvas, l sceneLayout) {
-	weather := configuredSky(l.code, l.scene)
+	weather := configuredSky(l.code, l.scene, l.snow)
 	weather.moon, weather.southern, weather.colorful = l.moon, l.southern, l.textures
 	glow := 1.0
 	if weather.flash(l.frame) {
@@ -211,6 +215,16 @@ func drawScene(c *canvas, l sceneLayout) {
 		drawWallpaper(c, glow)
 	}
 
+	cornice := newCornice(p, c.h)
+	hangs := l.garland != nil && !l.garland.onCat && c.h >= minCorniceRows
+	hasCornice := hangs || l.scene.Cornice && c.h >= minCorniceRows
+	if hasCornice {
+		weather.top = cornice.row + 1
+	}
+	if hangs && c.h >= 24 {
+		weather.top += l.garland.rows(c.h)
+	}
+
 	weather.sun = (p.middle() - p.left + 1) / 2
 	glass := newCanvas(p.right-p.left-1, c.h)
 	weather.draw(glass, l.isDay, l.frame, func(x int) int {
@@ -223,18 +237,33 @@ func drawScene(c *canvas, l sceneLayout) {
 	}
 	drawWindow(c, p, l.sill, glow)
 
+	if hasCornice {
+		cornice.draw(c, glow)
+	}
+
 	drawSill(c, p, l, glow)
+	if hangs {
+		l.garland.hang(c, cornice, glow)
+	}
 
 	center := c.w - int(math.Ceil(float64(l.catHeight)*0.69)) - 5
+	free, catLeft := p.left+5, center-int(float64(l.catHeight)*0.6)
 	if l.desk != nil {
-		x := p.left + 5
-		space := center - int(float64(l.catHeight)*0.6) - x - 1
+		x := free
+		space := catLeft - x - 1
 		w, h := l.desk.size(true)
 		big := !l.desk.small && w <= space && float64(h+4) <= l.sill
 		if !big {
 			w, _ = l.desk.size(false)
 		}
 		l.desk.draw(c, x, int(math.Round(p.at(l.sill, x+w/2)))+2, big)
+		free = x + w + 1
+	}
+	if l.tree != nil {
+		l.tree.draw(c, free, min(catLeft, p.right)-1, cornice.row+1, l.sill, func(x int) int {
+			surface := int(math.Round(p.at(l.sill, x)))
+			return max(surface, min(surface+2, l.floor))
+		}, glow)
 	}
 	drawCat(c, center, l, glow)
 }
@@ -316,9 +345,11 @@ func interpolate(points [][2]float64, t float64) float64 {
 	return points[len(points)-1][1]
 }
 
+const minCatRows = 6
+
 func drawCat(c *canvas, center int, l sceneLayout, glow float64) {
 	height, sill := l.catHeight, l.catBase
-	if height < 6 {
+	if height < minCatRows {
 		return
 	}
 	mix := func(sitting, sleeping float64) float64 {
@@ -355,6 +386,9 @@ func drawCat(c *canvas, center int, l sceneLayout, glow float64) {
 	drawFur(c, bodyTop, bodyRows, bodyFront, bodyBack, glow, l.textures && l.cat.Fur)
 	c.row(bodyFront(bodyRows), bodyBack(bodyRows), sill, '_', line(sill))
 	drawSides(c, bodyTop, bodyRows, bodyFront, bodyBack, line)
+	if l.garland != nil && l.garland.onCat {
+		l.garland.wrap(c, catBody{bodyTop, bodyRows, bodyFront, bodyBack}, height, glow)
+	}
 
 	head := func(points [][2]float64) func(row int) int {
 		return func(row int) int {

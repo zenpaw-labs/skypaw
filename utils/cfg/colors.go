@@ -15,6 +15,11 @@ type ColorsConfig struct {
 	Moon             string `json:"moon"`
 	Sill             string `json:"sill"`
 	Wallpaper        string `json:"wallpaper"`
+	Cornice          string `json:"cornice"`
+	GarlandWire      string `json:"garland_wire"`
+	Tree             string `json:"tree"`
+	TreeStar         string `json:"tree_star"`
+	TreeStand        string `json:"tree_stand"`
 	Land             string `json:"land"`
 	Clock            string `json:"clock"`
 	ClockHour        string `json:"clock_hour"`
@@ -59,6 +64,11 @@ func DefaultColors() ColorsConfig {
 		Moon:             "#F5F3CE",
 		Sill:             "#A67B5B",
 		Wallpaper:        "#A67B5B",
+		Cornice:          "#A67B5B",
+		GarlandWire:      "#3E8E5A",
+		Tree:             "#3FA35B",
+		TreeStar:         "#FFD700",
+		TreeStand:        "#A67B5B",
 		Land:             "#609654",
 		Clock:            "#A67B5B",
 		ClockHour:        "#FFD700",

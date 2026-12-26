@@ -34,6 +34,7 @@ var (
 	hoursAfter       int
 	hoursBefore      int
 	singlelineoutput bool
+	noGarland        bool
 )
 
 var errorPrefix = cfg.DefaultMessages().Error
@@ -152,6 +153,10 @@ func InitConfig(cmd *cobra.Command) cfg.UserConfig {
 		userCfg.DiagramHoursAfter = hoursAfter
 	}
 
+	if noGarland {
+		userCfg.Garland.Show = cfg.ShowNever
+	}
+
 	return userCfg
 }
 
@@ -184,6 +189,7 @@ func init() {
 	rootCmd.Flags().BoolVarP(&singlelineoutput, "single", "s", false, "single line output")
 	rootCmd.Flags().IntVar(&hoursBefore, "hours-before", 2, "hours of past data on temperature graph")
 	rootCmd.Flags().IntVar(&hoursAfter, "hours-after", 6, "hours of future data on temperature graph")
+	rootCmd.Flags().BoolVar(&noGarland, "no-garland", false, "hides the New Year garland")
 
 	// Service flags
 	rootCmd.Flags().BoolVarP(&version, "version", "v", false, "displays current version of the app.")

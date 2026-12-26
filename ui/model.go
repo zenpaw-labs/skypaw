@@ -681,6 +681,7 @@ func (m Model) renderScreen(status string) string {
 		sill:      sill,
 		catBase:   catBase,
 		catHeight: catHeight,
+		floor:     height - footer - 1,
 		code:      current.WeatherCode,
 		isDay:     m.isDay(),
 		moon:      moonPhase(m.CurrentTime),
@@ -701,6 +702,14 @@ func (m Model) renderScreen(status string) string {
 			flat:  !m.Config.ClockDepth,
 			small: !m.Config.ClockBigDigits,
 		}
+	}
+	holidays := m.Config.Holidays
+	layout.snow = holidays.Shows(holidays.Snow, m.CurrentTime)
+	if holidays.Shows(m.Config.Garland.Show, m.CurrentTime) {
+		layout.garland = newGarland(m.Config, m.frame, catHeight >= minCatRows)
+	}
+	if holidays.Shows(m.Config.Tree.Show, m.CurrentTime) {
+		layout.tree = newChristmasTree(m.Config, m.frame)
 	}
 	c := newCanvas(sceneWidth, height)
 	drawScene(c, layout)

@@ -151,6 +151,10 @@ func (d *dial) dot(dx, dy float64, col color.Color) {
 	d.c.set(d.x+x/2, d.y+y/4, 0x2800+d.dots[cell], col)
 }
 
+func (d *dial) point(x, y float64, col color.Color) {
+	d.dot(math.Round(x)-float64(d.cols)+0.5, math.Round(y)-float64(d.rows)*2+0.5, col)
+}
+
 func (d *dial) circle(radius float64, col color.Color) {
 	steps := int(radius * 16)
 	for i := 0; i < steps; i++ {

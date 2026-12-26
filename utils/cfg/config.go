@@ -90,6 +90,9 @@ type UserConfig struct {
 	WindArrows                    []string          `json:"wind_arrows"`
 	Cat                           CatConfig         `json:"cat"`
 	Scene                         SceneConfig       `json:"scene"`
+	Holidays                      HolidaysConfig    `json:"holidays"`
+	Garland                       GarlandConfig     `json:"garland"`
+	Tree                          TreeConfig        `json:"tree"`
 	Animation                     AnimationConfig   `json:"animation"`
 	Keys                          KeysConfig        `json:"keys"`
 	Messages                      MessagesConfig    `json:"messages"`
@@ -236,6 +239,9 @@ func DefaultConfig() UserConfig {
 		WindArrows:                    []string{"↓", "↙", "←", "↖", "↑", "↗", "→", "↘"},
 		Cat:                           DefaultCat(),
 		Scene:                         DefaultScene(),
+		Holidays:                      DefaultHolidays(),
+		Garland:                       DefaultGarland(),
+		Tree:                          DefaultTree(),
 		Animation:                     DefaultAnimation(),
 		Keys:                          DefaultKeys(),
 		Messages:                      DefaultMessages(),

@@ -3,6 +3,7 @@ package cfg
 import (
 	"slices"
 	"strings"
+	"time"
 
 	"charm.land/lipgloss/v2"
 	"charm.land/log/v2"
@@ -22,12 +23,34 @@ const (
 	TimeOfDayDay   = "Day"
 	TimeOfDayNight = "Night"
 
+	ShowAuto   = "Auto"
+	ShowAlways = "Always"
+	ShowNever  = "Never"
+
+	PlaceCornice = "Cornice"
+	PlaceCat     = "Cat"
+
+	StyleLamps   = "Lamps"
+	StyleIcicles = "Icicles"
+	StyleFir     = "Fir"
+
+	LightsCombo      = "Combo"
+	LightsSteady     = "Steady"
+	LightsWaves      = "Waves"
+	LightsSequential = "Sequential"
+	LightsGlow       = "Glow"
+	LightsChase      = "Chase"
+	LightsFade       = "Fade"
+	LightsTwinkle    = "Twinkle"
+
 	WindAuto = "Auto"
 	WindKmh  = "km/h"
 	WindMs   = "m/s"
 	WindMph  = "mph"
 	WindKn   = "kn"
 )
+
+const dayLayout = "02-01"
 
 var badWeatherTypes = []string{"Thunderstorm", "Rain", "Snow", "Freezing_drizzle", "Drizzle", "Fog"}
 
@@ -57,6 +80,7 @@ type SceneConfig struct {
 	SillHeight    int    `json:"sill_height"`
 	SillTexture   bool   `json:"sill_texture"`
 	Wallpaper     bool   `json:"wallpaper"`
+	Cornice       bool   `json:"cornice"`
 	Sun           bool   `json:"sun"`
 	Moon          bool   `json:"moon"`
 	Stars         bool   `json:"stars"`
@@ -65,6 +89,37 @@ type SceneConfig struct {
 	Landscape     bool   `json:"landscape"`
 	Lightning     bool   `json:"lightning"`
 	Precipitation int    `json:"precipitation"`
+}
+
+type HolidaysConfig struct {
+	Enabled bool   `json:"enabled"`
+	From    string `json:"from"`
+	To      string `json:"to"`
+	Snow    string `json:"snow"`
+}
+
+type LightsConfig struct {
+	Animation string   `json:"animation"`
+	Speed     int      `json:"speed"`
+	Density   int      `json:"density"`
+	Glow      bool     `json:"glow"`
+	Colors    []string `json:"colors"`
+}
+
+type GarlandConfig struct {
+	Show  string `json:"show"`
+	Place string `json:"place"`
+	Style string `json:"style"`
+	LightsConfig
+}
+
+type TreeConfig struct {
+	Show     string `json:"show"`
+	Size     int    `json:"size"`
+	Position int    `json:"position"`
+	Star     bool   `json:"star"`
+	Gifts    bool   `json:"gifts"`
+	LightsConfig
 }
 
 type AnimationConfig struct {
@@ -134,6 +189,7 @@ func DefaultScene() SceneConfig {
 		SillHeight:    30,
 		SillTexture:   true,
 		Wallpaper:     true,
+		Cornice:       true,
 		Sun:           true,
 		Moon:          true,
 		Stars:         true,
@@ -142,6 +198,54 @@ func DefaultScene() SceneConfig {
 		Landscape:     true,
 		Lightning:     true,
 		Precipitation: 100,
+	}
+}
+
+func DefaultHolidays() HolidaysConfig {
+	return HolidaysConfig{Enabled: true, From: "01-12", To: "14-01", Snow: ShowAuto}
+}
+
+func (h HolidaysConfig) Active(now time.Time) bool {
+	from, _ := time.Parse(dayLayout, h.From)
+	to, _ := time.Parse(dayLayout, h.To)
+	today := time.Date(from.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	if from.After(to) {
+		return !today.Before(from) || !today.After(to)
+	}
+	return !today.Before(from) && !today.After(to)
+}
+
+func (h HolidaysConfig) Shows(show string, now time.Time) bool {
+	return h.Enabled && (show == ShowAlways || show == ShowAuto && h.Active(now))
+}
+
+func DefaultLights() LightsConfig {
+	return LightsConfig{
+		Animation: LightsCombo,
+		Speed:     100,
+		Density:   100,
+		Glow:      true,
+		Colors:    []string{"#FF3B30", "#FFC61A", "#2FD158", "#2E8BFF", "#FF4FD8"},
+	}
+}
+
+func DefaultGarland() GarlandConfig {
+	return GarlandConfig{
+		Show:         ShowAuto,
+		Place:        PlaceCornice,
+		Style:        StyleLamps,
+		LightsConfig: DefaultLights(),
+	}
+}
+
+func DefaultTree() TreeConfig {
+	return TreeConfig{
+		Show:         ShowAuto,
+		Size:         100,
+		Position:     50,
+		Star:         true,
+		Gifts:        true,
+		LightsConfig: DefaultLights(),
 	}
 }
 
@@ -216,6 +320,17 @@ func (c *UserConfig) validateOptions(example UserConfig) {
 	checkOption("wind_unit", &c.WindUnit, example.WindUnit, WindAuto, WindKmh, WindMs, WindMph, WindKn)
 	checkOption("cat.sleep", &c.Cat.Sleep, example.Cat.Sleep, SleepAuto, SleepAlways, SleepNever)
 	checkOption("scene.time_of_day", &c.Scene.TimeOfDay, example.Scene.TimeOfDay, TimeOfDayAuto, TimeOfDayDay, TimeOfDayNight)
+	checkOption("garland.show", &c.Garland.Show, example.Garland.Show, ShowAuto, ShowAlways, ShowNever)
+	checkOption("garland.place", &c.Garland.Place, example.Garland.Place, PlaceCornice, PlaceCat)
+	checkOption("garland.style", &c.Garland.Style, example.Garland.Style, StyleLamps, StyleIcicles, StyleFir)
+	checkLights("garland", &c.Garland.LightsConfig, example.Garland.LightsConfig)
+	checkOption("tree.show", &c.Tree.Show, example.Tree.Show, ShowAuto, ShowAlways, ShowNever)
+	checkRange("tree.size", &c.Tree.Size, 30, 100, example.Tree.Size)
+	checkRange("tree.position", &c.Tree.Position, 0, 100, example.Tree.Position)
+	checkLights("tree", &c.Tree.LightsConfig, example.Tree.LightsConfig)
+	checkOption("holidays.snow", &c.Holidays.Snow, example.Holidays.Snow, ShowAuto, ShowAlways, ShowNever)
+	checkDay("holidays.from", &c.Holidays.From, example.Holidays.From)
+	checkDay("holidays.to", &c.Holidays.To, example.Holidays.To)
 
 	if len(c.DiagramThresholds) != 3 || !slices.IsSorted(c.DiagramThresholds) {
 		log.Warn("Three ascending numbers are expected, using default", "key", "diagram_thresholds", "value", c.DiagramThresholds)
@@ -278,6 +393,25 @@ func checkNames(key string, value *[]string, count, maxWidth int, fallback []str
 	if len(*value) != count || slices.ContainsFunc(*value, tooWide) {
 		log.Warn("Wrong list, using default", "key", key, "value", *value, "count", count)
 		*value = fallback
+	}
+}
+
+func checkDay(key string, value *string, fallback string) {
+	if _, err := time.Parse(dayLayout, *value); err != nil {
+		log.Warn("A day and a month are expected, using default", "key", key, "value", *value)
+		*value = fallback
+	}
+}
+
+func checkLights(key string, value *LightsConfig, fallback LightsConfig) {
+	checkOption(key+".animation", &value.Animation, fallback.Animation, LightsCombo, LightsSteady, LightsWaves, LightsSequential, LightsGlow, LightsChase, LightsFade, LightsTwinkle)
+	checkRange(key+".speed", &value.Speed, 10, 400, fallback.Speed)
+	checkRange(key+".density", &value.Density, 50, 200, fallback.Density)
+
+	invalid := func(s string) bool { return !hexRe.MatchString(s) }
+	if len(value.Colors) == 0 || slices.ContainsFunc(value.Colors, invalid) {
+		log.Warn("A list of colors is expected, using default", "key", key+".colors", "value", value.Colors)
+		value.Colors = fallback.Colors
 	}
 }
 
