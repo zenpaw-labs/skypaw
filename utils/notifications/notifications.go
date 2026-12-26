@@ -18,15 +18,6 @@ var (
 	// cooldown
 	state   notifyState
 	stateMu sync.Mutex
-
-	badWeatherCodes = map[string][]int{
-		"Thunderstorm":     {95, 96, 99},
-		"Rain":             {61, 63, 65, 66, 67, 80, 81, 82},
-		"Snow":             {71, 73, 75, 77, 85, 86},
-		"Freezing_drizzle": {56, 57},
-		"Drizzle":          {51, 53, 55},
-		"Fog":              {45, 48},
-	}
 )
 
 type notifyState struct {
@@ -48,7 +39,7 @@ func BadWeatherNotification(config cfg.UserConfig, wtr weather.HourlyWeatherResp
 			break
 		}
 
-		if isBadWeather(code, config.BadWeatherTypes) {
+		if slices.Contains(config.BadWeatherTypes, code) {
 			if shouldNotify(t, code, time.Duration(config.BadWeatherCooldown)*time.Hour) {
 				log.Debug("Bad Weather Notification", "weather_code", code)
 				err := beeep.Alert(
@@ -73,12 +64,6 @@ func notificationText(config cfg.UserConfig, code int, city string, t time.Time)
 		"{city}", city,
 		"{time}", t.Format(config.ShortTimeFormat),
 	).Replace(config.Messages.NotificationText)
-}
-
-func isBadWeather(code int, types []string) bool {
-	return slices.ContainsFunc(types, func(t string) bool {
-		return slices.Contains(badWeatherCodes[t], code)
-	})
 }
 
 func shouldNotify(t time.Time, code int, cooldown time.Duration) bool {

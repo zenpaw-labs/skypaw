@@ -63,7 +63,7 @@ See [PRIVACY.md](PRIVACY.md) to know what data is sent and stored.
 ### Build from sources
 Just for your platform use [this](#all-platforms). To build release binaries locally:
 ```
-goreleaser release --snapshot --clean
+goreleaser release --clean --skip=publish
 ```
 
 ## 📄 License

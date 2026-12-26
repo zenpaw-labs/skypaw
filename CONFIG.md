@@ -37,9 +37,14 @@ Run `skypaw --config` to see where your config is. All options are optional: ski
 | Option | Default | Description |
 |---|---|---|
 | `bad_weather_notification` | `true` | Sends a notification when bad weather is expected. |
-| `bad_weather_types` | `["Thunderstorm", "Rain", "Snow", "Freezing_drizzle"]` | What is bad weather for you. `Drizzle` and `Fog` are also available. |
+| `bad_weather_types` | `[56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99]` | What is bad weather for you: a list of [weather codes](#-weather-names). By default it is freezing drizzle, rain, snow and thunderstorm. |
 | `bad_weather_lookahead` | `6` | Hours ahead to check for bad weather before sending a notification (0–48). |
 | `bad_weather_cooldown` | `3` | Min hours between notifications (0–48). |
+
+Only thunderstorm and fog:
+```json
+"bad_weather_types": [45, 48, 95, 96, 99]
+```
 
 ### 🕐 Clock and calendar
 
@@ -662,6 +667,6 @@ No cat, no text, just the weather.
 ```
 
 ## 🚑 If something is wrong
-- If a value is incorrect, skypaw writes a warning and uses the default one.
+- If a value is incorrect, skypaw writes a warning and replaces it in the file with the default one. Other options stay as they are.
 - If the file has a mistake in JSON (for example, a missing comma), skypaw writes an error, starts with the default values and doesn't change the file until you fix it.
 - To reset everything, delete the config. It will be created again.

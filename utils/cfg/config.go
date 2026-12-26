@@ -58,7 +58,7 @@ type UserConfig struct {
 	ColorfulTUI                   bool              `json:"colorful_tui"`
 	BadWeatherNotification        bool              `json:"bad_weather_notification"`
 	BadWeatherLookahead           int               `json:"bad_weather_lookahead"`
-	BadWeatherTypes               []string          `json:"bad_weather_types"`
+	BadWeatherTypes               []int             `json:"bad_weather_types"`
 	BadWeatherCooldown            int               `json:"bad_weather_cooldown"`
 	RefreshInterval               int               `json:"refresh_interval"`
 	RequestTimeout                int               `json:"request_timeout"`
@@ -134,9 +134,9 @@ func LoadConfig() UserConfig {
 		return cfg
 	}
 	data, _ := os.ReadFile(file)
-	broken := json.Unmarshal(data, &cfg)
+	broken := decodeConfig(data, &cfg)
 	if broken != nil {
-		log.Error("Config has a mistake, some options are ignored", "err", broken)
+		log.Error("Config has a mistake, using default options", "err", broken)
 	}
 	cfg.Validate()
 	if broken == nil {
@@ -155,13 +155,64 @@ func UpdateConfig(change func(*UserConfig)) error {
 		if err != nil {
 			return err
 		}
-		if err := json.Unmarshal(data, &cfg); err != nil {
+		if err := decodeConfig(data, &cfg); err != nil {
 			return err
 		}
 		cfg.Validate()
 	}
 	change(&cfg)
 	return SaveConfig(cfg)
+}
+
+func decodeConfig(data []byte, cfg *UserConfig) error {
+	return decodeOptions(data, reflect.ValueOf(cfg).Elem(), "")
+}
+
+func decodeOptions(data []byte, target reflect.Value, prefix string) error {
+	var options map[string]json.RawMessage
+	if err := json.Unmarshal(data, &options); err != nil {
+		return err
+	}
+	for i := range target.NumField() {
+		field, value := target.Type().Field(i), target.Field(i)
+		if field.Anonymous {
+			if err := decodeOptions(data, value, prefix); err != nil {
+				return err
+			}
+			continue
+		}
+
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		raw, ok := findOption(options, name)
+		if !ok || string(raw) == "null" {
+			continue
+		}
+		var err error
+		if value.Kind() == reflect.Struct {
+			err = decodeOptions(raw, value, prefix+name+".")
+		} else {
+			decoded := reflect.New(value.Type())
+			if err = json.Unmarshal(raw, decoded.Interface()); err == nil {
+				value.Set(decoded.Elem())
+			}
+		}
+		if err != nil {
+			log.Warn("Can't read the value, using default", "key", prefix+name, "err", err)
+		}
+	}
+	return nil
+}
+
+func findOption(options map[string]json.RawMessage, name string) (json.RawMessage, bool) {
+	if raw, ok := options[name]; ok {
+		return raw, true
+	}
+	for key, raw := range options {
+		if strings.EqualFold(key, name) {
+			return raw, true
+		}
+	}
+	return nil, false
 }
 
 func encodeConfig(cfg UserConfig) ([]byte, error) {
@@ -213,7 +264,7 @@ func DefaultConfig() UserConfig {
 		SingleLineOutput:              false,
 		BadWeatherNotification:        true,
 		BadWeatherLookahead:           6,
-		BadWeatherTypes:               []string{"Thunderstorm", "Rain", "Snow", "Freezing_drizzle"},
+		BadWeatherTypes:               []int{56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99},
 		BadWeatherCooldown:            3,
 		RefreshInterval:               30,
 		RequestTimeout:                10,

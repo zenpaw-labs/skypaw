@@ -52,7 +52,10 @@ const (
 
 const dayLayout = "02-01"
 
-var badWeatherTypes = []string{"Thunderstorm", "Rain", "Snow", "Freezing_drizzle", "Drizzle", "Fog"}
+var weatherCodes = []int{
+	0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67,
+	71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99,
+}
 
 type PickedLocation struct {
 	City      string  `json:"name"`
@@ -347,7 +350,7 @@ func (c *UserConfig) validateOptions(example UserConfig) {
 	if c.WeatherNames == nil {
 		c.WeatherNames = example.WeatherNames
 	}
-	c.validateBadWeatherTypes(example)
+	checkCodes("bad_weather_types", &c.BadWeatherTypes, example.BadWeatherTypes)
 
 	keys := []struct{ value, fallback *[]string }{
 		{&c.Keys.Quit, &example.Keys.Quit},
@@ -363,18 +366,12 @@ func (c *UserConfig) validateOptions(example UserConfig) {
 	}
 }
 
-func (c *UserConfig) validateBadWeatherTypes(example UserConfig) {
-	if c.BadWeatherTypes == nil {
-		c.BadWeatherTypes = example.BadWeatherTypes
+func checkCodes(key string, value *[]int, fallback []int) {
+	unknown := func(code int) bool { return !slices.Contains(weatherCodes, code) }
+	if *value == nil || slices.ContainsFunc(*value, unknown) {
+		log.Warn("A list of weather codes is expected, using default", "key", key, "value", *value)
+		*value = fallback
 	}
-	types := []string{}
-	for _, t := range c.BadWeatherTypes {
-		checkOption("bad_weather_types", &t, "", badWeatherTypes...)
-		if t != "" && !slices.Contains(types, t) {
-			types = append(types, t)
-		}
-	}
-	c.BadWeatherTypes = types
 }
 
 func checkRange(key string, value *int, low, high, fallback int) {
