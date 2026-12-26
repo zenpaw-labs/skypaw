@@ -14,11 +14,15 @@
 </div>
 
 
-Lightweight weather CLI Tool written in Go.
+A cozy weather window for your terminal, with a cat on the windowsill. Written in Go.
+- 🪟 Real weather outside the window: sun, clouds, rain, snow, fog and the current moon phase
+- 🐈 A cat that falls asleep at night
+- 🎄 Garland, Christmas tree and snow for the holidays
 - 📍 Auto-detects your location (or press `L` to choose a city)
 - 📊 Temperature diagram for surrounding hours
+- 🔔 Notifications about bad weather
 - 💾 Offline weather cache
-- 🎨 Colorful TUI with configurable output
+- 🎨 Almost everything is [configurable](CONFIG.md)
 
 ![skypaw - demo](./demo/demo_new_year.gif)
 
