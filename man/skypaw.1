@@ -1,0 +1,110 @@
+.TH SKYPAW 1 2026-12-30 "skypaw 2.1.1" "User Commands"
+.SH NAME
+skypaw \- show the current weather in the terminal
+.SH SYNOPSIS
+.B skypaw
+.RI [ options ]
+.SH DESCRIPTION
+.B skypaw
+displays the weather for your location in the terminal: current conditions
+and a temperature graph for the surrounding hours.
+By default it opens an interactive interface.
+With
+.B \-\-single
+it prints one line and exits.
+.PP
+If no location is set, it is detected from your IP address with an external
+service (see
+.BR \-\-provider ).
+Weather data comes from Open-Meteo.
+.SH OPTIONS
+.TP
+.BR \-l ", " \-\-location " \fICITY\fR"
+Show the weather for
+.IR CITY .
+.TP
+.BR \-p ", " \-\-provider " \fIN\fR"
+Service used to detect the location:
+.B 1
+for ipwho.is,
+.B 2
+for GeoJS,
+.B 3
+for ipinfo.io.
+.TP
+.BR \-u ", " \-\-units " \fIUNITS\fR"
+Measurement units,
+.B metric
+(default) or
+.BR imperial .
+.TP
+.BR \-s ", " \-\-single
+Print the weather as a single line and exit.
+.TP
+.BI \-\-hours\-before " N"
+Hours of past data on the temperature graph, from 0 to 24 (default: 2).
+.TP
+.BI \-\-hours\-after " N"
+Hours of future data on the temperature graph, from 0 to 48 (default: 6).
+.TP
+.B \-\-no\-garland
+Hide the New Year garland.
+.TP
+.BR \-c ", " \-\-config
+Print the path to the configuration directory and exit.
+.TP
+.BR \-v ", " \-\-version
+Print the version, check GitHub for a newer release and exit.
+.TP
+.BR \-P ", " \-\-profiler
+Write CPU and memory profiles to the configuration directory.
+.TP
+.BR \-D ", " \-\-debugger
+Write a debug log to the configuration directory.
+.TP
+.BR \-h ", " \-\-help
+Show help and exit.
+.SH KEYS
+Default keys of the interactive interface. They can be changed in the
+configuration file.
+.TP
+.B q
+Quit.
+.B Ctrl+C
+always quits.
+.TP
+.B r
+Refresh the weather.
+.TP
+.B s
+Show or hide the temperature graph.
+.TP
+.B h
+Show or hide the hints.
+.TP
+.B l
+Search for a location. The choice is saved to the configuration file.
+.SH FILES
+.TP
+.I "~/.config/Zenpaw Labs/skypaw/config.json"
+User configuration.
+.TP
+.I "~/.config/Zenpaw Labs/skypaw/last_weather_update.json"
+Last known location and weather, used when offline.
+.PP
+If
+.B XDG_CONFIG_HOME
+is set, it is used instead of
+.IR ~/.config .
+.SH EXAMPLES
+.TP
+.B skypaw \-l Kharkiv
+Show the weather in Kharkiv.
+.TP
+.B skypaw \-s \-u imperial
+Print one line in imperial units.
+.SH BUGS
+Report bugs at
+https://github.com/zenpaw\-labs/skypaw/issues
+.SH AUTHOR
+Zenpaw Labs
